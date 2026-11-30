@@ -25,7 +25,7 @@ function runCmd(cmd, args, options = {}) {
 
 async function runUnitTests() {
   // 1. Curated studio templates
-  assert.equal(presets.length, 24, 'Expected 24 handcrafted studio templates');
+  assert.equal(presets.length, 40, 'Expected 40 handcrafted studio templates');
   const categories = new Set(presets.map((p) => p.category));
   for (const cat of ['Social', 'Dynamic', 'Editorial', 'Business', 'Retro']) {
     assert.ok(categories.has(cat), `Missing category ${cat}`);
@@ -92,7 +92,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: 24 curated templates, word-pill/glow ASS renderer, short phrase grouping, timeline');
+  console.log('PASS [unit]: 40 curated templates, word-pill/glow ASS renderer, short phrase grouping, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {
