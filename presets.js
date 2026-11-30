@@ -1299,6 +1299,8 @@ const referenceLooks = [
   ['ref-motion-blur', 'Motion Blur', 'Motion', 'A silky, blurred entrance that resolves to sharp text.', { font: 'Bahnschrift', color: '#FFFFFF', accent: '#58D8FF', outlineWidth: 2, shadowDepth: 1, glowStrength: 1, boxOpacity: 0, wordMode: 'none', animation: 'blur-in', bold: true }],
   ['ref-metallic', 'Metallic Serif', 'Editorial', 'An elegant serif treatment with a warm metallic gradient.', { font: 'Bodoni MT', color: '#FFF4D7', accent: '#D8AE68', gradient: ['#FFF5D8', '#C18A3D', '#FFF1C6'], outlineWidth: 1, shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'fade', bold: false }],
   ['ref-editorial', 'Elegant Editorial', 'Editorial', 'High-contrast serif lettering with a quiet magazine-like entrance.', { font: 'Bodoni MT', color: '#FFF8EE', accent: '#EACFA9', outlineWidth: 0, shadowDepth: 1, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'smooth-cross', bold: false, italic: true }],
+  ['ref-lower-third', 'Cinematic Lower Third', 'Editorial', 'Left-aligned caption in a deep translucent ribbon, with a restrained gold accent.', { font: 'Georgia', fontSize: 48, color: '#FFF9F0', accent: '#E3BB78', outlineWidth: 0, shadowDepth: 0, glowStrength: 0, boxOpacity: 82, boxColor: '#15151A', wordMode: 'color', animation: 'slide-left', bold: false, align: 'left', position: 84, maxChars: 34 }],
+  ['ref-kinetic-stack', 'Kinetic Stack', 'Motion', 'Tall condensed headline type with a double sticker edge and punchy shake.', { font: 'Impact', fontSize: 70, color: '#FFFFFF', accent: '#54E7FF', outlineWidth: 4, outerOutlineWidth: 3, outerOutlineColor: '#10131C', shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'color', animation: 'shake', bold: false, uppercase: true, maxChars: 16 }],
 ];
 
 const baseReferenceStyle = {
@@ -1317,7 +1319,7 @@ for (const [id, name, category, description, overrides] of referenceLooks) {
 // are customizable from the editor and don't need separate cards.
 const keepExisting = new Set([
   'social-hormozi-lime', 'social-white-pill', 'social-word-badge', 'social-comic-stack',
-  'social-punchy-pink', 'social-neon-marker', 'dynamic-paper-indigo',
+  'social-punchy-pink',
   'dynamic-condensed-mint', 'dynamic-halo-white', 'simple-clean',
   'simple-serif', 'simple-cursive', 'editorial-classic-serif',
   'editorial-typewriter', 'business-crisp-stroke', 'retro-karaoke-tape',

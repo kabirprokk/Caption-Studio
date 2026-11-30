@@ -13,7 +13,7 @@ function setupEditorExtras() {
     '<section class="template-preview">' +
     '<span class="home-kicker">LIVE TEMPLATE STUDIO</span>' +
     '<h1>Design your signature caption look.</h1>' +
-    '<p>Tune font, spoken-word highlight, pill box, neon glow, and animation — then save to your library.</p>' +
+    '<p>Fine-tune every detail, preview on different backgrounds, and save your look. Captions stay crisp when exported at 2K or 4K.</p>' +
     '<div id="templateCanvas"><div id="templatePreviewText" class="caption-text">Just like this</div></div>' +
     '<div class="template-controls-row">' +
     '<label>Sample caption text<input id="templateSample" value="Just like this" maxlength="120"></label>' +

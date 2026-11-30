@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#141418">
   <title>Textcap — Local Subtitle Editor</title>
   <link rel="stylesheet" href="/vendor/sand-dark.css">
-  <link rel="stylesheet" href="/styles.css?v=3">
-  <link rel="stylesheet" href="/timeline.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
+  <link rel="stylesheet" href="/timeline.css?v=4">
   <script src="/timeline.js?v=3" defer></script>
   <script src="/workflows.js?v=3" defer></script>
-  <script src="/editor-extras.js?v=3" defer></script>
-  <script src="/app.js?v=3" defer></script>
+  <script src="/editor-extras.js?v=4" defer></script>
+  <script src="/app.js?v=4" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -397,7 +397,7 @@
     <form method="dialog"><button class="modal-close" value="cancel" aria-label="Close">×</button></form>
     <span class="eyebrow">LOCAL EXPORT</span>
     <h2>Export project</h2>
-    <p>Burn styled captions into an MP4 video with FFmpeg/libass, or download subtitle files directly.</p>
+    <p>Export a captioned video at the source size, HD 1080p, 2K 1440p, or 4K 2160p. Captions are rendered at the selected size for crisp output.</p>
     <div class="export-section">
       <strong>Burned-in Video (MP4)</strong>
       <label>Quality
@@ -409,9 +409,9 @@
       </label>
       <label>Resolution
         <select id="exportResolution">
-          <option value="original">Original (source size)</option>
-          <option value="hd">HD 1080p</option>
-          <option value="2k" selected>2K 1440p</option>
+          <option value="original">Original · preserve source size</option>
+          <option value="hd">HD · 1080p</option>
+          <option value="2k" selected>2K · 1440p (recommended)</option>
           <option value="4k">4K 2160p</option>
         </select>
       </label>

@@ -1,16 +1,27 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+
 if not exist node_modules (
-  echo Installing dependencies...
+  echo Installing Textcap components...
   call npm install
+  if errorlevel 1 goto failed
 )
+
 if not exist tools\whisper-cli.exe (
-  echo Running setup (downloads Whisper + models)...
+  echo Preparing Textcap for first use...
   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+  if errorlevel 1 goto failed
 )
-echo Starting Textcap...
-start "" cmd /c "npm start"
-timeout /t 3 /nobreak >nul
-start "" http://127.0.0.1:4177
+
+powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1
+if errorlevel 1 goto failed
 endlocal
+exit /b 0
+
+:failed
+echo.
+echo Textcap could not start. Check data\server-error.log for details.
+pause
+endlocal
+exit /b 1

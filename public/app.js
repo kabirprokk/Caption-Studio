@@ -59,7 +59,15 @@ function notify(message, error = false) {
 }
 
 async function api(url, options = {}) {
-  const r = await fetch(url, options);
+  let r;
+  try {
+    r = await fetch(url, options);
+  } catch (error) {
+    if (error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message || '')) {
+      throw new Error("Textcap's local service isn't running. Double-click start.bat, then refresh this page.");
+    }
+    throw error;
+  }
   const text = await r.text();
   let data;
   try {
@@ -230,7 +238,7 @@ function buildPresetCardPreview(p) {
   const last = isUpper ? 'THIS' : 'this';
   const sep = p.stackPreview ? '<br>' : ' ';
 
-  const fontSize = Math.round(Math.min(28, Math.max(18, s.fontSize * 0.45)));
+  const fontSize = Math.round(Math.min(32, Math.max(18, s.fontSize * 0.5)));
   const stroke = s.boxOpacity > 0 ? 0 : Math.round(s.outlineWidth * 0.72 * 10) / 10;
   const sh = s.boxOpacity > 0 ? 0 : Math.round(s.shadowDepth * 0.75 * 10) / 10;
   const glow = Number(s.glowStrength || 0);
@@ -422,6 +430,7 @@ function updateStyleControls() {
   const s = { ...app.config.defaultStyle, ...(app.project?.style || {}) };
   for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'maxChars']) {
     $(key).value = s[key] ?? 0;
+    paintRange($(key));
     $(`${key}Value`).textContent =
       key === 'position' || key === 'boxOpacity'
         ? `${s[key]}%`
@@ -446,7 +455,10 @@ function updateStyleControls() {
 
 function bindStyleControls() {
   for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'maxChars']) {
-    $(key).oninput = (e) => changeStyle(key, Number(e.target.value));
+    $(key).oninput = (e) => {
+      paintRange(e.target);
+      changeStyle(key, Number(e.target.value));
+    };
   }
   for (const [id, key] of [
     ['color', 'color'],
@@ -481,6 +493,15 @@ function changeStyle(key, value) {
   renderPresets();
   drawCaption(true);
   scheduleSave();
+}
+
+function paintRange(input) {
+  if (!input) return;
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 100);
+  const value = Number(input.value || 0);
+  const progress = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
+  input.style.setProperty('--range-progress', `${progress}%`);
 }
 
 function wrapCaption(text, max) {
@@ -1034,6 +1055,7 @@ function bind() {
   v.ontimeupdate = () => {
     $('currentTime').textContent = clock(v.currentTime);
     $('seekBar').value = v.duration ? Math.round((v.currentTime / v.duration) * 1000) : 0;
+    paintRange($('seekBar'));
     timelineEditor?.setTime(v.currentTime);
     drawCaption();
   };
@@ -1047,6 +1069,7 @@ function bind() {
     v.currentTime = Math.min(v.duration || 0, v.currentTime + 5);
   };
   $('seekBar').oninput = (e) => {
+    paintRange(e.target);
     if (v.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration;
   };
   $('muteButton').onclick = () => {

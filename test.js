@@ -25,7 +25,10 @@ function runCmd(cmd, args, options = {}) {
 
 async function runUnitTests() {
   // 1. Curated studio templates
-  assert.equal(presets.length, 36, 'Expected 20 distinct core styles and 16 screenshot-inspired looks');
+  assert.equal(presets.length, 36, 'Expected 18 distinct core styles and 18 screenshot-inspired looks');
+  assert.ok(!presets.some((p) => ['social-neon-marker', 'dynamic-paper-indigo'].includes(p.id)), 'Duplicate lime/white caption-tag variants should be removed');
+  assert.ok(presets.some((p) => p.id === 'ref-lower-third'));
+  assert.ok(presets.some((p) => p.id === 'ref-kinetic-stack'));
   for (const name of ['Clean Apple', 'Soft Shadow', 'Shiny Text', 'Smooth Cross', 'Sliding Text', 'Gradient Pop', 'Glitch Cut', 'Karaoke Highlight', 'Typewriter', 'Kipped Paper', 'Motion Blur', 'Metallic Serif']) {
     assert.ok(presets.some((p) => p.name === name), `Missing screenshot-inspired style ${name}`);
   }
@@ -66,6 +69,12 @@ async function runUnitTests() {
   assert.match(ass, /Dialogue: 0,.*,Glow,/, 'Expected Layer 0 Glow event');
   assert.match(ass, /Dialogue: 1,.*,Main,.*\\3c&HFF4A6D&.*JUST/, 'Expected Layer 1 active-word pill event');
   assert.match(ass, /\\N/, 'Expected short-line wrapping');
+  const ass2k = subtitles.buildAss(
+    [{ id: '2k', start: 0, end: 1, text: 'Sharp at two thousand pixels', words: [] }],
+    subtitles.defaultStyle,
+    { width: 2560, height: 1440 }
+  );
+  assert.match(ass2k, /PlayResX: 2560\r?\nPlayResY: 1440/, 'Expected 2K captions to use the 2K subtitle canvas');
 
   // 4. Short phrase grouping
   const grouped = subtitles.groupWordsIntoCues(

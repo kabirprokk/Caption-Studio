@@ -841,7 +841,9 @@ async function render(id, body, job) {
 
     const style = normalizeStyle(body.style || state.style, fontNames);
     const dims = targetDims(state.media.width || 1920, state.media.height || 1080, body.resolution || 'original');
-    const ass = buildAss(track.cues, style, dims, fontNames);
+    // libass PlayRes must match the exact output frame, so caption size and position
+    // remain consistent in Original, 1080p, 2K, and 4K exports.
+    const ass = buildAss(track.cues, style, { width: dims.w, height: dims.h }, fontNames);
     await fsp.writeFile(path.join(dir, 'captions.ass'), ass, 'utf8');
 
     const output = `export-${Date.now()}.mp4`;
@@ -892,7 +894,7 @@ async function render(id, body, job) {
           '-y',
           '-i', outputPath,
           '-i', subjectWebm,
-          '-filter_complex', '[1:v]format=rgba[fg];[0:v][fg]overlay=0:0:shortest=1',
+          '-filter_complex', `[1:v]scale=${dims.w}:${dims.h},format=rgba[fg];[0:v][fg]overlay=0:0:shortest=1`,
           '-c:v', useNvenc ? 'h264_nvenc' : 'libx264',
           ...(useNvenc ? ['-preset', 'p4', '-rc', 'vbr', '-cq', '21', '-b:v', '0'] : ['-preset', 'fast', '-crf', '20']),
           '-pix_fmt', 'yuv420p',
