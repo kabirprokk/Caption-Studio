@@ -991,6 +991,9 @@ function setupLanguages() {
 function updateTranscribeHint() {
   const c = app.config;
   const model = $('modelSelect').value;
+  const isHinglish = $('languageSelect').value === 'hinglish';
+  $('translateEnglish').disabled = isHinglish;
+  if (isHinglish) $('translateEnglish').checked = false;
   const translate = $('translateEnglish').checked;
   if (!c.models.length) {
     $('transcribeHint').textContent = 'No Whisper model installed. Run ./setup.ps1 to install Whisper Large-v3-Turbo Q5.';
@@ -1007,8 +1010,8 @@ function updateTranscribeHint() {
   const accuracyTip = /large-v3/.test(model)
     ? 'Review names and technical words; even the largest local model can mishear unclear audio.'
     : 'For best wording accuracy, choose a Large-v3 model; Turbo prioritizes speed. Review names and technical words.';
-  $('transcribeHint').textContent = $('languageSelect').value === 'hinglish'
-    ? `${accel} Hinglish detects Hindi speech, converts every caption to Roman script, and keeps word timing. ${accuracyTip}`
+  $('transcribeHint').textContent = isHinglish
+    ? `${accel} Hinglish uses mixed Hindi/English recognition, romanizes Hindi-script words, preserves spoken English, and keeps word timing. ${accuracyTip}`
     : `${accel} Choose Hinglish for Roman-script Hindi, or Hindi/Urdu for native-script captions. ${accuracyTip}`;
 }
 
@@ -1264,7 +1267,10 @@ function bind() {
   };
   $('modelSelect').onchange = updateTranscribeHint;
   $('translateEnglish').onchange = updateTranscribeHint;
-  $('languageSelect').onchange = updateTranscribeHint;
+  $('languageSelect').onchange = () => {
+    if ($('languageSelect').value === 'hinglish') $('translateEnglish').checked = false;
+    updateTranscribeHint();
+  };
   $('cancelTranscribe').onclick = () => $('transcribeDialog').close();
   $('startTranscribe').onclick = async () => {
     if (!app.config.models.length) return notify('Install a local Whisper model via setup.ps1 first.', true);

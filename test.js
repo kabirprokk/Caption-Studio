@@ -43,6 +43,12 @@ async function runUnitTests() {
   assert.equal(sentenceCues[0].text, 'Namaste doston, aaj hum is video mein baat karenge.');
   assert.doesNotMatch(sentenceCues[0].text, /[\u0900-\u097f\u0600-\u06ff]/u, 'No Indic-script words should leak into a Hinglish cue');
   assert.equal(sentenceCues[0].words.length, 5, 'Word timing should survive cue-level script conversion');
+  const mixedCue = toHinglishCues([{
+    text: 'नमस्ते John, आज meeting बहुत important है।',
+    words: [{ text: 'नमस्ते' }, { text: 'John,' }, { text: 'आज' }, { text: 'meeting' }, { text: 'important' }, { text: 'है।' }],
+  }])[0];
+  assert.equal(mixedCue.text, 'Namaste John, aaj meeting bahut important hai.');
+  assert.doesNotMatch(mixedCue.text, /[\u0900-\u097f\u0600-\u06ff]/u);
   // 1. Curated studio templates
   assert.equal(presets.length, 14, 'Expected 14 visually distinct caption compositions');
   assert.equal(new Set(presets.map((p) => layoutSignature(p.style))).size, presets.length, 'Every visible template must use a unique composition');

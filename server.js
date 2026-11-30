@@ -610,7 +610,8 @@ async function transcribe(id, body, job) {
     const prefix = path.join(dir, 'transcription');
     const rawLang = String(body.language || 'auto').trim().toLowerCase();
     const wantHinglish = rawLang === 'hinglish' || rawLang === 'hi-latn' || Boolean(body.hinglish);
-    let lang = wantHinglish ? 'hi' : /^[a-z]{2,3}$/i.test(rawLang) ? rawLang : 'auto';
+    const translateEnglish = Boolean(body.translateEnglish) && !wantHinglish;
+    let lang = wantHinglish ? 'auto' : /^[a-z]{2,3}$/i.test(rawLang) ? rawLang : 'auto';
     const phraseMode = PHRASE_PRESETS[body.phraseLength] ? body.phraseLength : 'short';
     const defaultThreads = Math.min(12, Math.max(4, Math.floor(os.cpus().length * 0.75)));
     const threads = String(Math.max(1, Math.min(os.cpus().length, Number(body.threads) || defaultThreads)));
@@ -639,8 +640,11 @@ async function transcribe(id, body, job) {
       if (enableDtw && dtwPreset) {
         a.push('-nfa', '-dtw', dtwPreset);
       }
+      // Hinglish is naturally code-switched. Do not force Hindi decoding or seed
+      // a Hindi-only prompt: Whisper auto mode preserves English phrases more
+      // reliably, and the romanizer below converts only Indic-script runs.
       const prompt = wantHinglish
-        ? 'Namaste doston, aaj hum is video mein baat karenge ki yeh kaise kaam karta hai.'
+        ? null
         : chosenLang === 'hi'
           ? 'यह हिंदी भाषा का ऑडियो है। हिंदी शब्द देवनागरी लिपि में लिखें।'
           : chosenLang === 'ur'
@@ -654,14 +658,16 @@ async function transcribe(id, body, job) {
                   : chosenLang === 'ko'
                     ? '이것은 한국어 오디오입니다. 한국어로 받아쓰세요.'
                     : null;
-      if (prompt && !body.translateEnglish) {
+      if (prompt && !translateEnglish) {
         a.push('--prompt', prompt, '--carry-initial-prompt');
       }
-      if (body.translateEnglish) a.push('-tr');
+      if (translateEnglish) a.push('-tr');
       return a;
     };
 
-    if (lang === 'auto') {
+    // Hinglish's transcription pass itself runs with Whisper auto detection.
+    // Avoid a separate detection-only inference pass for this mixed-language mode.
+    if (lang === 'auto' && !wantHinglish) {
       job.message = `Detecting spoken language (${useGpu ? 'GPU' : 'CPU'})`;
       try {
         const detectArgs = ['-m', model.file, '-f', wav, '-l', 'auto', '-dl', '-t', threads];
@@ -689,8 +695,9 @@ async function transcribe(id, body, job) {
     const runWhisperPass = async (gpuFlag, enableDtw) => {
       const label = gpuFlag ? 'GPU · CUDA' : 'CPU';
       const alignTag = enableDtw && dtwPreset ? ' · DTW Sync' : '';
-      job.message = `Transcribing ${lang === 'auto' ? 'speech' : lang.toUpperCase()} (${label}${alignTag}) · ${model.name}`;
-        await run(whisper, buildArgs(gpuFlag, lang, enableDtw), { cwd: dir, onOutput, job });
+      const transcriptionLang = wantHinglish ? 'auto' : lang;
+      job.message = `Transcribing ${wantHinglish ? 'mixed Hindi/English speech' : lang === 'auto' ? 'speech' : lang.toUpperCase()} (${label}${alignTag}) · ${model.name}`;
+      await run(whisper, buildArgs(gpuFlag, transcriptionLang, enableDtw), { cwd: dir, onOutput, job });
     };
 
     try {
@@ -720,11 +727,11 @@ async function transcribe(id, body, job) {
     const detected = /^[a-z]{2,3}$/i.test(parsed.result?.language || '')
       ? parsed.result.language.toLowerCase()
       : lang;
-    const isTurboTranslate = body.translateEnglish && /turbo/i.test(model.name);
+    const isTurboTranslate = translateEnglish && /turbo/i.test(model.name);
     const track = {
       id: crypto.randomUUID(),
-      language: body.translateEnglish ? 'en' : wantHinglish ? 'hinglish' : detected,
-      label: body.translateEnglish
+      language: translateEnglish ? 'en' : wantHinglish ? 'hinglish' : detected,
+      label: translateEnglish
         ? 'English translation'
         : wantHinglish
           ? 'Hinglish (Roman script)'
@@ -736,7 +743,7 @@ async function transcribe(id, body, job) {
 
     const transcript = cues.map((c) => c.text).join(' ');
     const needsScriptReview =
-      !body.translateEnglish &&
+      !translateEnglish &&
       ((lang === 'hi' && /[\u0600-\u06ff]/u.test(transcript)) ||
         (lang === 'ur' && /[\u0900-\u097f]/u.test(transcript)));
 
