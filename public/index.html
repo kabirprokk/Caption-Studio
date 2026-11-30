@@ -407,6 +407,14 @@
           <option value="fast">Fast draft (CRF 23 · Quickest)</option>
         </select>
       </label>
+      <label>Resolution
+        <select id="exportResolution">
+          <option value="original">Original (source size)</option>
+          <option value="hd">HD 1080p</option>
+          <option value="2k" selected>2K 1440p</option>
+          <option value="4k">4K 2160p</option>
+        </select>
+      </label>
       <label class="check"><input type="checkbox" id="exportGpuToggle" checked><span id="exportGpuLabel">Hardware encode with NVIDIA NVENC</span></label>
       <label class="check"><input type="checkbox" id="exportTextBehind"><span>Text behind subject (object-aware, requires Python + rembg)</span></label>
       <button class="button primary full-width" id="startExportVideo">Render captioned MP4</button>

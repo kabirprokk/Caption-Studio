@@ -230,7 +230,7 @@ function buildPresetCardPreview(p) {
   const last = isUpper ? 'THIS' : 'this';
   const sep = p.stackPreview ? '<br>' : ' ';
 
-  const fontSize = Math.round(Math.min(26, Math.max(16, s.fontSize * 0.42)));
+  const fontSize = Math.round(Math.min(28, Math.max(18, s.fontSize * 0.45)));
   const stroke = s.boxOpacity > 0 ? 0 : Math.round(s.outlineWidth * 0.72 * 10) / 10;
   const sh = s.boxOpacity > 0 ? 0 : Math.round(s.shadowDepth * 0.75 * 10) / 10;
   const glow = Number(s.glowStrength || 0);
@@ -1227,6 +1227,7 @@ function bind() {
           trackId: activeTrack().id,
           style: app.project.style,
           quality: $('exportQuality').value,
+          resolution: $('exportResolution').value,
           useGpu: $('exportGpuToggle').checked,
           textBehind: $('exportTextBehind')?.checked || false,
         }),

@@ -756,7 +756,15 @@ async function transcribe(id, body, job) {
   }
 }
 
-function buildRenderArgs({ state, source, outputPath, quality, useNvenc }) {
+function targetDims(origW, origH, res) {
+  const presets = { original: null, hd: [1920, 1080], '2k': [2560, 1440], '4k': [3840, 2160] };
+  if (!presets[res]) return { w: origW, h: origH };
+  const [tw, th] = presets[res];
+  const scale = Math.min(tw / Math.max(1, origW), th / Math.max(1, origH));
+  return { w: Math.max(2, Math.round(origW * scale / 2) * 2), h: Math.max(2, Math.round(origH * scale / 2) * 2) };
+}
+
+function buildRenderArgs({ state, source, outputPath, quality, useNvenc, targetW, targetH }) {
   const isFast = quality === 'fast';
   const isBalanced = quality === 'balanced';
   const videoCodec = useNvenc
@@ -773,6 +781,9 @@ function buildRenderArgs({ state, source, outputPath, quality, useNvenc }) {
         '-crf', isFast ? '23' : isBalanced ? '20' : '18',
       ];
 
+  const w = targetW || state.media.width || 1920;
+  const h = targetH || state.media.height || 1080;
+  const scaleFilter = `scale=${w}:${h}`;
   const commonTail = [
     ...videoCodec,
     '-pix_fmt', 'yuv420p',
@@ -785,14 +796,14 @@ function buildRenderArgs({ state, source, outputPath, quality, useNvenc }) {
   ];
 
   if (state.media.hasVideo) {
-    return ['-y', '-i', source, '-vf', 'ass=captions.ass', ...commonTail];
+    return ['-y', '-i', source, '-vf', `${scaleFilter},ass=captions.ass`, ...commonTail];
   }
   return [
     '-y',
     '-f', 'lavfi',
-    '-i', `color=c=#171823:s=1920x1080:r=30:d=${Math.max(1, state.media.duration || 1)}`,
+    '-i', `color=c=#171823:s=${w}x${h}:r=30:d=${Math.max(1, state.media.duration || 1)}`,
     '-i', source,
-    '-vf', 'ass=captions.ass',
+    '-vf', `ass=captions.ass`,
     '-map', '0:v',
     '-map', '1:a',
     '-shortest',
@@ -829,7 +840,8 @@ async function render(id, body, job) {
     if (!track || !track.cues.length) throw new Error('Choose a subtitle track with captions first.');
 
     const style = normalizeStyle(body.style || state.style, fontNames);
-    const ass = buildAss(track.cues, style, state.media, fontNames);
+    const dims = targetDims(state.media.width || 1920, state.media.height || 1080, body.resolution || 'original');
+    const ass = buildAss(track.cues, style, dims, fontNames);
     await fsp.writeFile(path.join(dir, 'captions.ass'), ass, 'utf8');
 
     const output = `export-${Date.now()}.mp4`;
@@ -841,7 +853,7 @@ async function render(id, body, job) {
     job.message = useNvenc ? 'Rendering video with NVIDIA NVENC' : 'Rendering video with local FFmpeg';
     try {
       await runFfmpegRender(
-        buildRenderArgs({ state, source, outputPath, quality, useNvenc }),
+        buildRenderArgs({ state, source, outputPath, quality, useNvenc, targetW: dims.w, targetH: dims.h }),
         dir,
         state.media.duration,
         job
@@ -852,7 +864,7 @@ async function render(id, body, job) {
       job.progress = 0;
       job.message = 'NVENC unavailable for this stream — rendering with libx264';
       await runFfmpegRender(
-        buildRenderArgs({ state, source, outputPath, quality, useNvenc: false }),
+        buildRenderArgs({ state, source, outputPath, quality, useNvenc: false, targetW: dims.w, targetH: dims.h }),
         dir,
         state.media.duration,
         job
@@ -900,6 +912,7 @@ async function render(id, body, job) {
       created: Date.now(),
       trackId: track.id,
       quality,
+      resolution: body.resolution || 'original',
       encoder: useNvenc ? 'h264_nvenc' : 'libx264',
       style,
     });
