@@ -9,6 +9,7 @@ const fontkit = require('fontkit');
 const ffmpeg = require('ffmpeg-static');
 const ffprobe = require('ffprobe-static').path;
 const { presets: builtInPresets } = require('./presets');
+const { generateLayouts, resolveLayout } = require('./ai-layout-engine');
 const { toHinglishCues } = require('./hinglish');
 const {
   animations,
@@ -954,6 +955,37 @@ async function handle(req, res) {
   const p = url.pathname;
 
   try {
+    if (p === '/api/ai/layouts' && req.method === 'POST') {
+      const body = await readJson(req, 8192);
+      const generated = generateLayouts(body);
+      const designs = generated.designs.map((design) => ({
+        id: design.id,
+        name: design.name,
+        description: design.description,
+        layout: design.layout,
+        mood: design.mood,
+        format: design.format,
+        ...(body.includeStyles === true ? { style: normalizeStyle(design.style, fontNames) } : {}),
+      }));
+      reply(res, 200, { version: 1, mood: generated.mood, format: generated.format, designs });
+      return;
+    }
+
+    if (p === '/api/ai/layouts/resolve' && req.method === 'POST') {
+      const body = await readJson(req, 8192);
+      const design = resolveLayout(body);
+      if (!design) return fail(res, 404, 'Layout choice expired or does not match this brief. Generate a fresh set.');
+      reply(res, 200, {
+        version: 1,
+        id: design.id,
+        name: design.name,
+        description: design.description,
+        layout: design.layout,
+        style: normalizeStyle(design.style, fontNames),
+      });
+      return;
+    }
+
     if (p === '/api/templates' && req.method === 'POST') {
       const body = await readJson(req);
       const template = {

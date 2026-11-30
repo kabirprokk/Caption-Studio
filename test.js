@@ -9,6 +9,7 @@ const ffprobe = require('ffprobe-static').path;
 
 const { presets } = require('./presets');
 const subtitles = require('./subtitles');
+const { generateLayouts, resolveLayout } = require('./ai-layout-engine');
 const { bounds, split, layoutLanes } = require('./public/timeline');
 
 function runCmd(cmd, args, options = {}) {
@@ -40,6 +41,16 @@ async function runUnitTests() {
     assert.ok(norm.fontSize >= 18 && norm.fontSize <= 130);
     assert.ok(subtitles.animations.includes(norm.animation));
     assert.ok(subtitles.wordModes.includes(norm.wordMode));
+  }
+  const brief = { b: 'luxury skincare', m: 'auto', f: 'portrait', n: 4, k: 'test' };
+  const generated = generateLayouts(brief);
+  assert.equal(generated.mood, 'editorial', 'Expected compact brief classification');
+  assert.equal(generated.designs.length, 4);
+  assert.equal(new Set(generated.designs.map((d) => d.layout)).size, 4, 'AI directions should use distinct compositions');
+  const resolved = resolveLayout({ ...brief, id: generated.designs[0].id });
+  assert.deepEqual(resolved.style, generated.designs[0].style, 'AI layout choice should resolve to the same style');
+  for (const mood of ['clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational']) {
+    assert.equal(generateLayouts({ m: mood, f: 'landscape', n: 4 }).designs.length, 4, `Expected four layouts for ${mood}`);
   }
   for (const animation of ['glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker']) {
     const ass = subtitles.buildAss(
@@ -111,7 +122,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: 31 deduplicated templates, screenshot-inspired motion styles, word-pill/glow ASS renderer, timeline');
+  console.log('PASS [unit]: AI layout engine, 31 curated templates, screenshot-inspired motion, ASS renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {

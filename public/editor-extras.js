@@ -1,5 +1,6 @@
 function setupEditorExtras() {
   let previousProject = null;
+  let aiDesigns = [];
 
   const page = document.createElement('main');
   page.id = 'templatePage';
@@ -14,6 +15,15 @@ function setupEditorExtras() {
     '<span class="home-kicker">LIVE TEMPLATE STUDIO</span>' +
     '<h1>Design your signature caption look.</h1>' +
     '<p>Fine-tune every detail, preview on different backgrounds, and save your look. Captions stay crisp when exported at 2K or 4K.</p>' +
+    '<section class="ai-layout-studio" aria-labelledby="aiLayoutHeading">' +
+    '<div class="ai-layout-copy"><strong id="aiLayoutHeading">AI Layout Engine</strong><span>Describe the vibe in a few words. Get four distinct, editable directions instantly.</span></div>' +
+    '<div class="ai-layout-controls">' +
+    '<input id="aiLayoutBrief" maxlength="240" placeholder="e.g. luxury skincare, dreamy but readable" aria-label="Describe your caption direction">' +
+    '<select id="aiLayoutMood" aria-label="Creative direction"><option value="auto">Auto direction</option><option value="clean">Clean</option><option value="editorial">Editorial</option><option value="cinematic">Cinematic</option><option value="energetic">Energetic</option><option value="neon">Neon</option><option value="playful">Playful</option><option value="retro">Retro</option><option value="educational">Educational</option></select>' +
+    '<select id="aiLayoutFormat" aria-label="Video shape"><option value="portrait">Vertical</option><option value="landscape">Landscape</option><option value="square">Square</option></select>' +
+    '<button class="button primary" id="generateAiLayouts">Create 4 directions</button>' +
+    '</div><div class="ai-layout-results" id="aiLayoutResults" aria-live="polite"></div>' +
+    '</section>' +
     '<div id="templateCanvas"><div id="templatePreviewText" class="caption-text">Just like this</div></div>' +
     '<div class="template-controls-row">' +
     '<label>Sample caption text<input id="templateSample" value="Just like this" maxlength="120"></label>' +
@@ -97,6 +107,46 @@ function setupEditorExtras() {
   };
   $('templateHome').onclick = () => window.openHome();
   $('templateSample').oninput = window.renderTemplatePreview;
+  $('generateAiLayouts').onclick = async () => {
+    const button = $('generateAiLayouts');
+    const brief = $('aiLayoutBrief').value.trim();
+    button.disabled = true;
+    button.textContent = 'Designing…';
+    try {
+      const result = await api('/api/ai/layouts', {
+        method: 'POST',
+        ...json({
+          brief,
+          mood: $('aiLayoutMood').value,
+          format: $('aiLayoutFormat').value,
+          count: 4,
+          includeStyles: true,
+        }),
+      });
+      aiDesigns = result.designs || [];
+      $('aiLayoutResults').innerHTML = aiDesigns.map((design, index) =>
+        `<button class="ai-design-option" type="button" data-ai-design="${index}"><span class="ai-design-index">0${index + 1}</span><span class="ai-design-text"><strong>${esc(design.name)}</strong><small>${esc(design.description)}</small></span><span class="ai-design-arrow" aria-hidden="true">↗</span></button>`
+      ).join('');
+      for (const option of $('aiLayoutResults').querySelectorAll('[data-ai-design]')) {
+        option.onclick = () => {
+          const design = aiDesigns[Number(option.dataset.aiDesign)];
+          if (!design || !app.project) return;
+          app.project.style = { ...app.config.defaultStyle, ...design.style };
+          app.project.presetId = null;
+          updateStyleControls();
+          renderPresets();
+          window.renderTemplatePreview();
+          notify(`${design.name} applied — fine-tune or save it from the inspector.`);
+        };
+      }
+      notify(`${aiDesigns.length} distinct design directions ready.`);
+    } catch (error) {
+      notify(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Create 4 directions';
+    }
+  };
   $('replayTemplate').onclick = () => {
     const el = $('templatePreviewText');
     el.className = 'caption-text';

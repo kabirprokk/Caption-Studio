@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check subtitles.js && node --check presets.js && node --check public/timeline.js && node --check public/workflows.js && node --check public/editor-extras.js && node --check public/app.js",
+    "check": "node --check server.js && node --check subtitles.js && node --check presets.js && node --check ai-layout-engine.js && node --check public/timeline.js && node --check public/workflows.js && node --check public/editor-extras.js && node --check public/app.js",
     "test": "node test.js"
   },
   "keywords": [

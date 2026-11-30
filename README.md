@@ -7,9 +7,10 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 - **Flagship On-Device AI**: Defaults to **Whisper Large-v3-Turbo (Q5_0)** — ~8–10× faster than `large-v3` with near-`large-v3` accuracy across 99+ languages.
 - **NVIDIA CUDA + Flash Attention + Silero VAD v6**: Automatically accelerates transcription on NVIDIA GPUs (with automatic CPU fallback) and skips silence with Silero VAD to eliminate hallucinations and speed up long recordings.
 - **Hardware-Accelerated MP4 Export**: Burns styled ASS/libass captions with **NVIDIA NVENC (`h264_nvenc`)** when available, falling back automatically to `libx264`.
-- **144+ Caption Presets & Template Studio**: 12 art directions × 12 treatments, dynamic OS font loading in browser preview, 10 ASS animations (including word-level karaoke), and a standalone Template Studio to save/manage custom looks.
-
-- **HD Viral Style Library (60+ presets)**: Ported high-quality animated caption styles (gradients, outer strokes, glow, shake, zoom-in, word-by-word, glow-pulse) with multilingual + RTL support (Urdu, Arabic, Hindi).
+- **31 curated caption templates**: Distinct layouts, not palette-only duplicates. Includes editorial, lower-third, word emphasis, karaoke, neon, typewriter, and multilingual/RTL styles.
+- **AI Layout Engine**: A fast, deterministic local API gives AI agents four structurally different, editable design directions from a tiny JSON brief. No model, API key, prompt loop, or cloud request is required. See [AI_LAYOUT_ENGINE.md](./AI_LAYOUT_ENGINE.md).
+- **Template Studio**: Preview an AI-generated direction, fine-tune it with live controls, and save it as a reusable template.
+- **Resolution-aware export**: Render captioned video at Original, HD 1080p, 2K 1440p, or 4K 2160p, with captions laid out at the output resolution.
 - **Pro Timeline Editor**: Multi-row collision-free lanes, drag-to-move, edge trimming, word-aware split at playhead, 50-step undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`), zoom (1×–12×), and resizable height.
 
 ## Quick Start
@@ -22,10 +23,10 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 ./setup.ps1 -Model large-v3-q5_0
 
 # 2. Start the local server
-npm start
+./start.bat
 ```
 
-Then open **http://127.0.0.1:4177** in your browser.
+The launcher starts the local server and opens **http://127.0.0.1:4177** when ready. For development, `npm start` still works.
 
 ## Verification
 
