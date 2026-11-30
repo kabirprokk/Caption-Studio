@@ -230,7 +230,7 @@ function buildPresetCardPreview(p) {
   const last = isUpper ? 'THIS' : 'this';
   const sep = p.stackPreview ? '<br>' : ' ';
 
-  const fontSize = Math.round(Math.min(18, Math.max(13, s.fontSize * 0.255)));
+  const fontSize = Math.round(Math.min(26, Math.max(16, s.fontSize * 0.42)));
   const stroke = s.boxOpacity > 0 ? 0 : Math.round(s.outlineWidth * 0.72 * 10) / 10;
   const sh = s.boxOpacity > 0 ? 0 : Math.round(s.shadowDepth * 0.75 * 10) / 10;
   const glow = Number(s.glowStrength || 0);
