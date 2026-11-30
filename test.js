@@ -25,7 +25,10 @@ function runCmd(cmd, args, options = {}) {
 
 async function runUnitTests() {
   // 1. Curated studio templates
-  assert.equal(presets.length, 60, 'Expected 60 handcrafted studio templates');
+  assert.equal(presets.length, 36, 'Expected 20 distinct core styles and 16 screenshot-inspired looks');
+  for (const name of ['Clean Apple', 'Soft Shadow', 'Shiny Text', 'Smooth Cross', 'Sliding Text', 'Gradient Pop', 'Glitch Cut', 'Karaoke Highlight', 'Typewriter', 'Kipped Paper', 'Motion Blur', 'Metallic Serif']) {
+    assert.ok(presets.some((p) => p.name === name), `Missing screenshot-inspired style ${name}`);
+  }
   const categories = new Set(presets.map((p) => p.category));
   for (const cat of ['Social', 'Dynamic', 'Editorial', 'Business', 'Retro']) {
     assert.ok(categories.has(cat), `Missing category ${cat}`);
@@ -35,6 +38,14 @@ async function runUnitTests() {
     assert.ok(norm.fontSize >= 18 && norm.fontSize <= 130);
     assert.ok(subtitles.animations.includes(norm.animation));
     assert.ok(subtitles.wordModes.includes(norm.wordMode));
+  }
+  for (const animation of ['glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker']) {
+    const ass = subtitles.buildAss(
+      [{ id: animation, start: 0, end: 1.2, text: 'A motion sample', words: [] }],
+      { ...subtitles.defaultStyle, animation, wordMode: 'none', accent: '#47D8FF' },
+      { width: 1920, height: 1080 }
+    );
+    assert.match(ass, /Dialogue: 1,/, `Expected subtitle event for ${animation}`);
   }
 
   // 2. Subtitles: SRT + WebVTT parsing
@@ -92,7 +103,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: 60 curated templates, word-pill/glow ASS renderer, short phrase grouping, timeline');
+  console.log('PASS [unit]: 36 curated templates, screenshot-inspired motion styles, word-pill/glow ASS renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {
@@ -215,7 +226,7 @@ async function runIntegrationTests() {
 
 (async () => {
   await runUnitTests();
-  await runIntegrationTests();
+  if (!process.argv.includes('--unit-only')) await runIntegrationTests();
   console.log('\nALL TESTS PASSED!');
 })().catch((err) => {
   console.error('\nTEST FAILED:', err);

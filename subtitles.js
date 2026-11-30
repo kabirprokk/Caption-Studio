@@ -1,4 +1,4 @@
-const animations = ['none', 'fade', 'pop', 'slide-up', 'slide-left', 'zoom', 'bounce', 'glow', 'typewriter', 'karaoke', 'word-by-word', 'glow-pulse', 'shake', 'zoom-in'];
+const animations = ['none', 'fade', 'pop', 'slide-up', 'slide-left', 'zoom', 'bounce', 'glow', 'typewriter', 'karaoke', 'word-by-word', 'glow-pulse', 'shake', 'zoom-in', 'glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker'];
 const wordModes = ['none', 'color', 'pill', 'karaoke-dim'];
 
 const defaultStyle = {
@@ -357,6 +357,20 @@ function motion(cue, style, width, height, skipFadeOut = false) {
     }
     case 'zoom-in':
       return `${pos}{\\fscx40\\fscy40\\alpha&HFF&\\t(0,${intro},\\fscx100\\fscy100\\alpha&H00&)\\fad(${intro},${outro})}`;
+    case 'glitch': {
+      const dx = Math.max(3, Math.round(width * 0.004));
+      return `${pos}{\\fscx105\\fscy100\\frz-2\\t(0,${Math.round(intro / 2)},\\frz2\\fscx100\\fscy100)\\t(${Math.round(intro / 2)},${intro},\\frz0)\\fad(${intro},${outro})}`;
+    }
+    case 'blur-in':
+      return `${pos}{\\blur8\\alpha&HFF&\\t(0,${intro},\\blur0\\alpha&H00&)\\fad(0,${outro})}`;
+    case 'shine':
+      return `${pos}{\\alpha&HFF&\\t(0,${intro},\\alpha&H00&)\\t(${intro},${ms},\\1c${assBgr(style.accent)})\\fad(0,${outro})}`;
+    case 'smooth-cross':
+      return `${pos}{\\fad(${Math.min(420, intro * 2)},${Math.min(360, outro * 2)})\\blur2\\t(0,${intro},\\blur0)}`;
+    case 'slide':
+      return `{\\move(${x},${y + Math.round(height * 0.025)},${x},${y},0,${intro})\\fad(${intro},${outro})}`;
+    case 'flicker':
+      return `${pos}{\\alpha&HFF&\\t(0,60,\\alpha&H00&)\\t(60,100,\\alpha&H88&)\\t(100,160,\\alpha&H00&)\\t(160,220,\\alpha&H55&)\\t(220,${intro},\\alpha&H00&)\\fad(0,${outro})}`;
     case 'typewriter': {
       const yTop = Math.max(0, Math.round(y - height * 0.25));
       const yBot = Math.min(height, Math.round(y + height * 0.25));
@@ -498,6 +512,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     }
     let raw = applyCase(cueText, style);
     if (style.gradient) raw = gradientText(raw, style.gradient);
+    if (style.animation === 'glitch') raw = `{\\1c${assBgr(style.accent)}}${raw}{\\1c${assBgr(style.color)}}`;
     const text = wrapText(raw, style.maxChars);
     const prefix = motion(cue, style, width, height);
     if (style.glowStrength > 0) {
