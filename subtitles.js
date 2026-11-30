@@ -512,7 +512,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     }
     let raw = applyCase(cueText, style);
     if (style.gradient) raw = gradientText(raw, style.gradient);
-    if (style.animation === 'glitch') raw = `{\\1c${assBgr(style.accent)}}${raw}{\\1c${assBgr(style.color)}}`;
     const text = wrapText(raw, style.maxChars);
     const prefix = motion(cue, style, width, height);
     if (style.glowStrength > 0) {
