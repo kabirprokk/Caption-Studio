@@ -1,0 +1,7 @@
+node_modules/
+data/
+models/*.bin
+tools/*.exe
+tools/*.dll
+sample*.mp4
+sample*.wav

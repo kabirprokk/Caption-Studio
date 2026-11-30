@@ -1,0 +1,223 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+const ffmpeg = require('ffmpeg-static');
+const ffprobe = require('ffprobe-static').path;
+
+const { presets } = require('./presets');
+const subtitles = require('./subtitles');
+const { bounds, split, layoutLanes } = require('./public/timeline');
+
+function runCmd(cmd, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(cmd, args, { windowsHide: true, ...options });
+    let out = '';
+    let err = '';
+    proc.stdout?.on('data', (b) => (out += b.toString()));
+    proc.stderr?.on('data', (b) => (err += b.toString()));
+    proc.on('error', reject);
+    proc.on('close', (code) => (code === 0 ? resolve({ out, err }) : reject(new Error(err || out || `Exit ${code}`))));
+  });
+}
+
+async function runUnitTests() {
+  // 1. Curated studio templates
+  assert.equal(presets.length, 24, 'Expected 24 handcrafted studio templates');
+  const categories = new Set(presets.map((p) => p.category));
+  for (const cat of ['Social', 'Dynamic', 'Editorial', 'Business', 'Retro']) {
+    assert.ok(categories.has(cat), `Missing category ${cat}`);
+  }
+  for (const p of presets) {
+    const norm = subtitles.normalizeStyle(p.style);
+    assert.ok(norm.fontSize >= 18 && norm.fontSize <= 130);
+    assert.ok(subtitles.animations.includes(norm.animation));
+    assert.ok(subtitles.wordModes.includes(norm.wordMode));
+  }
+
+  // 2. Subtitles: SRT + WebVTT parsing
+  const vtt = '\uFEFFWEBVTT\n\nNOTE ignore this\n\n00:01.500 --> 00:04.250 align:middle\n<i>Hello</i> world\n\n00:05.000 --> 00:07.100\nSecond line';
+  const parsed = subtitles.parseSrt(vtt);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].start, 1.5);
+  assert.equal(parsed[0].end, 4.25);
+  assert.equal(parsed[0].text, 'Hello world');
+
+  // 3. Subtitles: Active word modes (color, pill) + Neon Glow layer + uppercase + wrapping
+  const ass = subtitles.buildAss(
+    [{ id: '1', start: 0.5, end: 2.5, text: 'just like this right now', words: [] }],
+    { wordMode: 'pill', glowStrength: 6, glowColor: '#FF49B8', uppercase: true, maxChars: 14, align: 'center', accent: '#6D4AFF' },
+    { width: 1080, height: 1920 }
+  );
+  assert.match(ass, /Style: Glow,/, 'Expected Glow style definition');
+  assert.match(ass, /Dialogue: 0,.*,Glow,/, 'Expected Layer 0 Glow event');
+  assert.match(ass, /Dialogue: 1,.*,Main,.*\\3c&HFF4A6D&.*JUST/, 'Expected Layer 1 active-word pill event');
+  assert.match(ass, /\\N/, 'Expected short-line wrapping');
+
+  // 4. Short phrase grouping
+  const grouped = subtitles.groupWordsIntoCues(
+    [
+      { text: 'One', start: 0.1, end: 0.3 },
+      { text: 'two', start: 0.3, end: 0.5 },
+      { text: 'three', start: 0.5, end: 0.7 },
+      { text: 'four', start: 0.7, end: 0.9 },
+      { text: 'five', start: 0.9, end: 1.1 },
+    ],
+    'short'
+  );
+  assert.equal(grouped.length, 2, 'Expected 5 words to split into 2 short cues (3 + 2)');
+
+  // 5. Timeline math & 150-caption collision sweep
+  assert.deepEqual(bounds({ start: 2, end: 4 }, -9, null, 8), { start: 0, end: 2 });
+  assert.deepEqual(bounds({ start: 2, end: 4 }, 20, null, 8), { start: 6, end: 8 });
+  const parts = split({ id: 'a', start: 0, end: 6, text: 'one two three four five six', words: [] }, 3);
+  assert.equal(parts[0].text, 'one two three');
+  assert.equal(parts[1].text, 'four five six');
+
+  let seed = 37;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const width of [250, 900, 9000]) {
+    const many = Array.from({ length: 150 }, (_, i) => {
+      const start = rand() * 59;
+      return { id: String(i), start, end: Math.min(60, start + 0.05 + rand() * 5) };
+    });
+    const layout = layoutLanes(many, 60, width);
+    for (const a of layout.items) {
+      for (const b of layout.items) {
+        if (a.id !== b.id && a.row === b.row) {
+          assert.ok(a.left + a.width + 5.999 <= b.left || b.left + b.width + 5.999 <= a.left);
+        }
+      }
+    }
+  }
+  console.log('PASS [unit]: 24 curated templates, word-pill/glow ASS renderer, short phrase grouping, timeline');
+}
+
+async function generateSpeechSampleVideo(tmpDir) {
+  const wav = path.join(tmpDir, 'speech.wav');
+  const mp4 = path.join(tmpDir, 'sample-speech.mp4');
+  const psScript = `
+    Add-Type -AssemblyName System.Speech;
+    $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer;
+    $synth.SetOutputToWaveFile('${wav.replace(/'/g, "''")}');
+    $synth.Speak('Welcome to Caption Studio. Short captions with frame accurate timing.');
+    $synth.Dispose();
+  `;
+  await runCmd('powershell.exe', ['-NoProfile', '-Command', psScript]);
+  await runCmd(ffmpeg, [
+    '-y',
+    '-f', 'lavfi', '-i', 'testsrc=size=1280x720:rate=30',
+    '-i', wav,
+    '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-shortest',
+    mp4,
+  ]);
+  return mp4;
+}
+
+async function waitForJob(base, jobId) {
+  for (let i = 0; i < 240; i++) {
+    const r = await fetch(`${base}/api/jobs/${jobId}`);
+    const j = await r.json();
+    if (j.status === 'done') return j;
+    if (j.status === 'error') throw new Error(`Job ${j.kind} failed: ${j.error}`);
+    await new Promise((res) => setTimeout(res, 350));
+  }
+  throw new Error('Timed out waiting for job');
+}
+
+async function runIntegrationTests() {
+  const port = 4199;
+  const base = `http://127.0.0.1:${port}`;
+  const server = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
+    env: { ...process.env, PORT: String(port) },
+    windowsHide: true,
+  });
+
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'caption-studio-test-'));
+  let createdProjectId = null;
+
+  try {
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(`${base}/api/config`);
+        if (res.ok) break;
+      } catch {}
+      await new Promise((r) => setTimeout(r, 200));
+    }
+
+    const cfg = await (await fetch(`${base}/api/config`)).json();
+    assert.ok(cfg.presets.length >= 24, `Expected >=24 presets, got ${cfg.presets.length}`);
+    assert.equal(cfg.dtwReady, true);
+    console.log(`PASS [config]: ${cfg.presets.length} curated templates · DTW Sync ready · GPU=${cfg.gpuName}`);
+
+    const mp4Path = await generateSpeechSampleVideo(tmpDir);
+    const proj = await (
+      await fetch(`${base}/api/projects`, {
+        method: 'POST',
+        headers: { 'X-File-Name': 'dtw-sync-test.mp4', 'Content-Type': 'application/octet-stream' },
+        body: await fsp.readFile(mp4Path),
+      })
+    ).json();
+    createdProjectId = proj.id;
+
+    const trStart = await (
+      await fetch(`${base}/api/projects/${proj.id}/transcribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'large-v3-turbo-q5_0', language: 'en', phraseLength: 'short', useGpu: true }),
+      })
+    ).json();
+    const trDone = await waitForJob(base, trStart.id);
+    const updated = await (await fetch(`${base}/api/projects/${proj.id}`)).json();
+    const cues = updated.tracks[0].cues;
+    assert.ok(cues.length >= 3, `Expected short 2-3 word cues, got ${cues.length}`);
+    for (const c of cues) {
+      assert.ok(c.text.split(/\s+/).length <= 4, `Cue too long: "${c.text}"`);
+    }
+    console.log(`PASS [dtw-short-cues]: ${trDone.message} -> ${cues.map((c) => `[${c.start.toFixed(2)}-${c.end.toFixed(2)} "${c.text}"]`).join(' ')}`);
+
+    // Test 1-click Regroup endpoint (single-word mode)
+    const regrouped = await (
+      await fetch(`${base}/api/projects/${proj.id}/regroup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackId: updated.tracks[0].id, phraseLength: 'single' }),
+      })
+    ).json();
+    assert.ok(regrouped.tracks[0].cues.length >= 8, 'Expected single-word cues after regroup');
+    console.log(`PASS [regroup]: 1-click resized into ${regrouped.tracks[0].cues.length} single-word cues`);
+
+    // Render with Violet Word Badge + Glow
+    const badgePreset = presets.find((p) => p.id === 'social-word-badge');
+    const renderStart = await (
+      await fetch(`${base}/api/projects/${proj.id}/render`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackId: updated.tracks[0].id, quality: 'fast', useGpu: true, style: badgePreset.style }),
+      })
+    ).json();
+    const renderDone = await waitForJob(base, renderStart.id);
+    const renderedMp4 = await fetch(`${base}${renderDone.output.url}`);
+    assert.equal(renderedMp4.status, 200);
+    console.log(`PASS [render]: ${renderDone.message}`);
+  } finally {
+    if (createdProjectId) {
+      await fetch(`${base}/api/projects/${createdProjectId}`, { method: 'DELETE' }).catch(() => {});
+    }
+    server.kill();
+    await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+(async () => {
+  await runUnitTests();
+  await runIntegrationTests();
+  console.log('\nALL TESTS PASSED!');
+})().catch((err) => {
+  console.error('\nTEST FAILED:', err);
+  process.exit(1);
+});

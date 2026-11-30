@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141418">
+  <title>Caption Studio — Local Subtitle Editor</title>
+  <link rel="stylesheet" href="/vendor/sand-dark.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/timeline.css?v=3">
+  <script src="/timeline.js?v=3" defer></script>
+  <script src="/workflows.js?v=3" defer></script>
+  <script src="/editor-extras.js?v=3" defer></script>
+  <script src="/app.js?v=3" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brandHomeButton" title="Back to Home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="14" x="3" y="5" rx="2" ry="2" />
+          <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <strong>Caption Studio</strong>
+        <small>LOCAL GPU EDITION</small>
+      </span>
+    </button>
+
+    <div class="top-center">
+      <button class="project-title-btn" id="projectNameButton" title="Click to rename project">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="projectName">Untitled project</span>
+      </button>
+    </div>
+
+    <nav class="top-mode" aria-label="Workspace mode">
+      <button id="modeHome">Home</button>
+      <button id="modeEditor" class="active">Editor</button>
+      <button id="modeTemplates">Templates</button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="badge" id="modelBadge" title="Local acceleration & model status">Checking tools…</div>
+      <button class="button quiet" id="newProjectButton" title="Import a new video or audio file">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14" /><path d="M12 5v14" />
+        </svg>
+        <span>Import</span>
+      </button>
+      <button class="button primary" id="exportButton" disabled title="Export video or subtitle files">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 7h10v10" /><path d="M7 17 17 7" />
+        </svg>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="tool-rail" aria-label="Editor tools">
+      <button class="rail-button" id="railHome" title="Home dashboard">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="rail-button active" id="railSubtitles" title="Edit subtitles">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+        </svg>
+        <span>Subtitles</span>
+      </button>
+      <button class="rail-button" id="railStyle" title="Curated caption templates">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4v16" /><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" />
+        </svg>
+        <span>Styles</span>
+      </button>
+      <button class="rail-button" id="railCustomize" title="Customize typography, colors, and motion">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+          <path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" />
+        </svg>
+        <span>Customize</span>
+      </button>
+    </nav>
+
+    <section class="context-panel">
+      <div class="context-header">
+        <div class="context-title" id="contextTitle">Subtitles</div>
+        <div class="context-tabs" role="tablist">
+          <button class="active" data-panel="edit" role="tab">Edit</button>
+          <button data-panel="styles" role="tab">Styles</button>
+          <button data-panel="customize" role="tab">Customize</button>
+        </div>
+      </div>
+
+      <section id="jobProgress" hidden role="status" aria-live="polite">
+        <div class="job-heading">
+          <span class="job-spinner" aria-hidden="true"></span>
+          <strong id="jobTitle">Working…</strong>
+          <button id="dismissJob" aria-label="Dismiss progress">×</button>
+        </div>
+        <p id="jobMessage">Preparing…</p>
+        <div class="job-track"><div id="jobMeter"></div></div>
+        <div class="job-meta">
+          <small id="jobElapsed">0s elapsed</small>
+          <small id="jobPercent"></small>
+        </div>
+      </section>
+
+      <div class="context-body" id="contextBody">
+        <!-- Edit Panel -->
+        <div class="edit-panel" id="editPanel">
+          <div class="track-toolbar">
+            <select id="trackSelect" aria-label="Subtitle track" title="Active subtitle track"></select>
+            <div class="track-toolbar-btns">
+              <button class="icon-chip" id="transcribeButton" title="Auto-generate subtitles with Whisper + DTW">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <span>Auto</span>
+              </button>
+              <button class="icon-chip" id="importButton" title="Import SRT or VTT subtitle file">Import</button>
+              <button class="icon-chip" id="addTrackButton" title="Create a new empty language track">+ Track</button>
+              <button class="icon-chip danger" id="deleteTrackButton" title="Delete current subtitle track" disabled>×</button>
+            </div>
+            <div class="phrase-resizer" id="phraseResizer">
+              <span>Sentence length:</span>
+              <div class="phrase-pills" role="group" aria-label="Resize sentence length">
+                <button data-regroup="single" title="1 word per caption">1w</button>
+                <button data-regroup="short" class="active" title="Short 2–3 words per caption">2–3w</button>
+                <button data-regroup="medium" title="Medium 4–5 words per caption">4–5w</button>
+                <button data-regroup="classic" title="Classic 6–8 words per caption">6–8w</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="script-warning" id="scriptWarning" hidden></div>
+
+          <div class="edit-empty-cta" id="editEmptyCta">
+            <h3>Subtitle your video</h3>
+            <p>Generate short, frame-synced captions locally on your GPU, import an SRT/VTT file, or write captions manually.</p>
+            <button class="button primary" id="panelGenerate">Auto subtitles (Whisper Turbo)</button>
+            <button class="button" id="panelImport">Import SRT / VTT file</button>
+            <button class="button" id="panelManual">Add caption manually</button>
+          </div>
+
+          <div class="cue-list" id="cueList"></div>
+
+          <div class="edit-footer">
+            <span id="saveStatus">Ready</span>
+            <div class="download-links">
+              <button id="downloadSrt" disabled title="Download SRT subtitle file">SRT</button>
+              <button id="downloadVtt" disabled title="Download WebVTT subtitle file">VTT</button>
+              <button id="downloadAss" disabled title="Download styled ASS subtitle file">ASS</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Style Presets Panel -->
+        <aside class="preset-panel hidden" id="presetPanel">
+          <div class="preset-top-row">
+            <button class="button quiet compact" id="openTemplateStudioBtn">✦ Open Template Studio</button>
+            <span class="counter" id="presetCount">24</span>
+          </div>
+          <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input id="presetSearch" type="search" placeholder="Search Social, Dynamic, Retro, Business…" autocomplete="off">
+          </div>
+          <div class="category-bar" id="categories"></div>
+          <div class="preset-grid" id="presetGrid"></div>
+        </aside>
+
+        <!-- Customize Inspector Panel -->
+        <aside class="inspector hidden" id="inspectorPanel">
+          <div class="template-heading">
+            <h3>Save custom template</h3>
+            <p>Fine-tune typography, word highlight, glow, and motion, then save to reuse anytime.</p>
+            <div class="template-save-row">
+              <input id="templateName" placeholder="My caption style" maxlength="80" aria-label="Template name">
+              <button class="button primary compact" id="saveTemplate">Save</button>
+            </div>
+            <p id="templateSaveStatus" role="status"></p>
+          </div>
+
+          <div class="inspector-content" id="inspectorContent">
+            <div class="control-group">
+              <div class="group-title">1 · Typography</div>
+              <label>
+                <span>Font family <small id="fontCountBadge"></small></span>
+                <select id="fontSelect"></select>
+              </label>
+              <label>
+                <span>Size <strong id="fontSizeValue"></strong></span>
+                <input type="range" id="fontSize" min="18" max="130" step="1">
+              </label>
+              <div class="segmented" role="group" aria-label="Text style and alignment">
+                <button id="boldButton" title="Bold">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /></svg>
+                </button>
+                <button id="italicButton" title="Italic">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="10" y1="4" y2="4" /><line x1="14" x2="5" y1="20" y2="20" /><line x1="15" x2="9" y1="4" y2="20" /></svg>
+                </button>
+                <button id="uppercaseButton" title="Uppercase">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 11h4.5a1 1 0 0 1 0 5h-4a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h3a1 1 0 0 1 0 5" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg>
+                </button>
+                <button id="alignLeftButton" title="Align left">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>
+                </button>
+                <button id="alignCenterButton" title="Align center">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H3" /><path d="M17 12H7" /><path d="M19 19H5" /></svg>
+                </button>
+                <button id="alignRightButton" title="Align right">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H3" /><path d="M21 12H9" /><path d="M21 19H7" /></svg>
+                </button>
+              </div>
+              <label>
+                <span>Letter spacing <strong id="spacingValue"></strong></span>
+                <input type="range" id="spacing" min="-2" max="8" step="0.2">
+              </label>
+            </div>
+
+            <div class="control-group">
+              <div class="group-title">2 · Word highlight, color &amp; glow</div>
+              <label>
+                <span>Spoken word highlight</span>
+                <select id="wordModeSelect">
+                  <option value="color">Active word color pop</option>
+                  <option value="pill">Active word pill badge</option>
+                  <option value="karaoke-dim">Karaoke dim-to-bright</option>
+                  <option value="none">None (full phrase)</option>
+                </select>
+              </label>
+              <div class="color-grid">
+                <label><span>Text</span><input type="color" id="color"></label>
+                <label><span>Active word</span><input type="color" id="accent"></label>
+                <label><span>Outline</span><input type="color" id="outlineColor"></label>
+                <label><span>Box</span><input type="color" id="boxColor"></label>
+              </div>
+              <label>
+                <span>Outline <strong id="outlineWidthValue"></strong></span>
+                <input type="range" id="outlineWidth" min="0" max="10" step="0.5">
+              </label>
+              <label>
+                <span>Shadow <strong id="shadowDepthValue"></strong></span>
+                <input type="range" id="shadowDepth" min="0" max="10" step="0.5">
+              </label>
+              <label>
+                <span>Box opacity <strong id="boxOpacityValue"></strong></span>
+                <input type="range" id="boxOpacity" min="0" max="100" step="2">
+              </label>
+              <div class="glow-row">
+                <label class="glow-slider">
+                  <span>Neon outer glow <strong id="glowStrengthValue"></strong></span>
+                  <input type="range" id="glowStrength" min="0" max="12" step="0.5">
+                </label>
+                <label class="glow-picker" title="Glow color">
+                  <span>Halo</span>
+                  <input type="color" id="glowColor">
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="group-title">3 · Motion &amp; placement</div>
+              <label>
+                <span>Animation</span>
+                <select id="animationSelect"></select>
+              </label>
+              <label>
+                <span>Vertical position <strong id="positionValue"></strong></span>
+                <input type="range" id="position" min="15" max="94" step="1">
+              </label>
+              <label>
+                <span>Max chars per line <strong id="maxCharsValue"></strong></span>
+                <input type="range" id="maxChars" min="10" max="80" step="1">
+              </label>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="empty" id="emptyState">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+            <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" />
+          </svg>
+        </div>
+        <span class="eyebrow">PRIVATE WORKSPACE</span>
+        <h2>Drop a video or audio file to begin.</h2>
+        <p>Frame-accurate DTW subtitles across your entire video, short punchy phrases, and 24 handcrafted studio templates.</p>
+        <button class="button primary large" id="uploadButton">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          </svg>
+          <span>Import media</span>
+        </button>
+        <span class="empty-foot">MP4, MOV, MKV, WebM, AVI, MP3, WAV, FLAC, M4A · up to 8 GB</span>
+      </div>
+
+      <div class="editor hidden" id="editor">
+        <div class="preview-toolbar">
+          <span class="resolution" id="mediaInfo"></span>
+          <div class="toolbar-right">
+            <button class="icon-button" id="muteButton" title="Mute / Unmute"></button>
+            <button class="icon-button" id="fullscreenButton" title="Fullscreen preview">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-area" id="previewArea">
+          <div class="video-shell" id="videoShell">
+            <video id="video" playsinline preload="metadata"></video>
+            <div class="caption-layer" id="captionLayer">
+              <div class="caption-text" id="captionText"></div>
+            </div>
+            <div class="audio-placeholder hidden" id="audioPlaceholder">
+              <span>♫</span>
+              <strong>Audio preview</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <div class="transport-left">
+            <button class="button quiet compact" id="addCueButton" title="Add a subtitle at playhead">+ Add caption</button>
+          </div>
+          <div class="transport-center">
+            <button class="icon-button" id="skipBackButton" title="Back 5 seconds">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="19 20 9 12 19 4 19 20" /><line x1="5" x2="5" y1="19" y2="5" />
+              </svg>
+            </button>
+            <button class="transport-play" id="playButton" title="Play / Pause (Space)"></button>
+            <button class="icon-button" id="skipForwardButton" title="Forward 5 seconds">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" />
+              </svg>
+            </button>
+            <span class="timecode"><span id="currentTime">00:00</span> <span class="time-sep">/</span> <span id="duration">00:00</span></span>
+          </div>
+          <div class="transport-right">
+            <input type="range" id="seekBar" min="0" max="1000" value="0" aria-label="Seek video">
+          </div>
+        </div>
+
+        <div id="visualTimeline"></div>
+      </div>
+    </section>
+  </main>
+
+  <input id="fileInput" type="file" accept="video/*,audio/*,.mkv,.mov,.m4v,.flac" hidden>
+  <input id="srtInput" type="file" accept=".srt,.vtt,text/plain" hidden>
+
+  <!-- Auto Subtitles Dialog -->
+  <dialog id="transcribeDialog" class="modal">
+    <form method="dialog"><button class="modal-close" value="cancel" aria-label="Close">×</button></form>
+    <span class="eyebrow">ON-DEVICE AI · DTW FRAME SYNC</span>
+    <h2>Auto subtitles</h2>
+    <p>Transcribes 100% of your video locally with acoustic DTW word-boundary alignment and silence snapping.</p>
+    <label>Spoken language
+      <select id="languageSelect"><option value="auto">Detect automatically</option></select>
+    </label>
+    <label>Sentence length
+      <select id="phraseLengthSelect">
+        <option value="short" selected>Short &amp; punchy · 2–3 words (Social / Reels)</option>
+        <option value="single">Single word · 1 word at a time</option>
+        <option value="medium">Medium · 4–5 words</option>
+        <option value="classic">Classic · 6–8 words</option>
+      </select>
+    </label>
+    <label>Whisper model
+      <select id="modelSelect"></select>
+    </label>
+    <div class="modal-toggles">
+      <label class="check"><input type="checkbox" id="useGpuToggle" checked><span id="useGpuLabel">GPU acceleration (CUDA)</span></label>
+      <label class="check"><input type="checkbox" id="translateEnglish"><span>Translate speech to English subtitles</span></label>
+    </div>
+    <div class="modal-hint" id="transcribeHint"></div>
+    <div class="modal-actions">
+      <button class="button quiet" id="cancelTranscribe">Cancel</button>
+      <button class="button primary" id="startTranscribe">Generate subtitles</button>
+    </div>
+  </dialog>
+
+  <!-- Export Dialog -->
+  <dialog id="exportDialog" class="modal">
+    <form method="dialog"><button class="modal-close" value="cancel" aria-label="Close">×</button></form>
+    <span class="eyebrow">LOCAL EXPORT</span>
+    <h2>Export project</h2>
+    <p>Burn styled captions into an MP4 video with FFmpeg/libass, or download subtitle files directly.</p>
+    <div class="export-section">
+      <strong>Burned-in Video (MP4)</strong>
+      <label>Quality
+        <select id="exportQuality">
+          <option value="high">High quality (CRF 18 · Best sharpness)</option>
+          <option value="balanced">Balanced (CRF 20 · Faster)</option>
+          <option value="fast">Fast draft (CRF 23 · Quickest)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="exportGpuToggle" checked><span id="exportGpuLabel">Hardware encode with NVIDIA NVENC</span></label>
+      <button class="button primary full-width" id="startExportVideo">Render captioned MP4</button>
+    </div>
+    <div class="export-section">
+      <strong>Subtitle Files</strong>
+      <div class="export-format-row">
+        <button class="button quiet" id="modalDownloadSrt">Download .SRT</button>
+        <button class="button quiet" id="modalDownloadVtt">Download .VTT</button>
+        <button class="button quiet" id="modalDownloadAss">Download .ASS</button>
+      </div>
+    </div>
+    <div class="export-section" id="previousExportsSection" hidden>
+      <strong>Previous MP4 Exports</strong>
+      <div id="previousExportsList"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
