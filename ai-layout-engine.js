@@ -126,6 +126,16 @@ function hashSeed(text) {
   return h >>> 0;
 }
 
+function layoutSignature(style = {}) {
+  const position = Number(style.position || 80);
+  const placement = position < 25 ? 'top' : position < 45 ? 'upper' : position >= 86 ? 'bottom' : 'lower';
+  const boxed = Number(style.boxOpacity || 0) > 0;
+  const boxShape = !boxed ? 'none' : Number(style.boxRadius ?? 6) >= 8 ? 'pill' : 'card';
+  const maxChars = Number(style.maxChars || 22);
+  const lineShape = maxChars < 16 ? 'narrow' : maxChars >= 32 ? 'wide' : 'regular';
+  return JSON.stringify([style.align || 'center', placement, boxShape, lineShape]);
+}
+
 function inferMood(brief, requested) {
   if (MOODS.has(requested) && requested !== 'auto') return requested;
   const text = String(brief || '').toLowerCase();
@@ -178,12 +188,7 @@ function generateLayouts(input = {}) {
       style.boxColor = palette.accent;
       style.color = palette.outline;
     }
-    const signature = JSON.stringify([
-      layout.id, style.font, style.fontSize, style.bold, style.italic,
-      style.wordMode, style.boxOpacity > 0, style.position, style.align,
-      style.uppercase, style.outlineWidth > 0, style.outerOutlineWidth > 0,
-      style.glowStrength > 0,
-    ]);
+    const signature = layoutSignature(style);
     if (signatures.has(signature)) continue;
     signatures.add(signature);
     const moodLabel = mood.charAt(0).toUpperCase() + mood.slice(1);
@@ -208,4 +213,4 @@ function resolveLayout(input = {}) {
   return result.designs.find((design) => design.id === id) || null;
 }
 
-module.exports = { generateLayouts, resolveLayout, MOODS, FORMATS };
+module.exports = { generateLayouts, resolveLayout, layoutSignature, MOODS, FORMATS };

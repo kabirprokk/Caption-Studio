@@ -238,7 +238,7 @@ function buildPresetCardPreview(p) {
   const last = isUpper ? 'THIS' : 'this';
   const sep = p.stackPreview ? '<br>' : ' ';
 
-  const fontSize = Math.round(Math.min(32, Math.max(18, s.fontSize * 0.5)));
+  const fontSize = Math.round(Math.min(24, Math.max(11, s.fontSize * 0.3)));
   const stroke = s.boxOpacity > 0 ? 0 : Math.round(s.outlineWidth * 0.72 * 10) / 10;
   const sh = s.boxOpacity > 0 ? 0 : Math.round(s.shadowDepth * 0.75 * 10) / 10;
   const glow = Number(s.glowStrength || 0);
@@ -256,6 +256,13 @@ function buildPresetCardPreview(p) {
     s.boxOpacity > 0
       ? `color-mix(in srgb, ${s.boxColor} ${s.boxOpacity}%, transparent)`
       : 'transparent';
+  const previewWidth = s.maxChars < 16 ? '64%' : s.maxChars >= 32 ? '92%' : '78%';
+  const anchor =
+    s.align === 'left'
+      ? 'left:6%;right:auto;transform:translateY(-50%);text-align:left'
+      : s.align === 'right'
+        ? 'left:auto;right:6%;transform:translateY(-50%);text-align:right'
+        : 'left:50%;right:auto;transform:translate(-50%,-50%);text-align:center';
 
   const gradientCss = Array.isArray(s.gradient) && s.gradient.length
     ? `background:linear-gradient(90deg, ${s.gradient.join(',')});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;`
@@ -267,8 +274,14 @@ function buildPresetCardPreview(p) {
     `font-weight:${s.bold ? '800' : '500'}`,
     `font-style:${s.italic ? 'italic' : 'normal'}`,
     `letter-spacing:${(s.spacing * 0.35).toFixed(2)}px`,
+    `position:absolute`,
+    `top:${s.position}%`,
+    anchor,
+    `width:${previewWidth}`,
     gradientCss ? '' : `color:${s.color}`,
     `background:${bg}`,
+    `border-radius:${Math.max(2, Math.min(9, Math.round((s.boxRadius || 4) * 0.7)))}px`,
+    `padding:3px 5px`,
     stroke > 0 ? `-webkit-text-stroke:${stroke * 2}px ${s.outlineColor}` : '',
     shadows.length ? `text-shadow:${shadows.join(',')}` : '',
     s.rtl ? 'direction:rtl' : '',

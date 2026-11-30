@@ -7,7 +7,7 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 - **Flagship On-Device AI**: Defaults to **Whisper Large-v3-Turbo (Q5_0)** — ~8–10× faster than `large-v3` with near-`large-v3` accuracy across 99+ languages.
 - **NVIDIA CUDA + Flash Attention + Silero VAD v6**: Automatically accelerates transcription on NVIDIA GPUs (with automatic CPU fallback) and skips silence with Silero VAD to eliminate hallucinations and speed up long recordings.
 - **Hardware-Accelerated MP4 Export**: Burns styled ASS/libass captions with **NVIDIA NVENC (`h264_nvenc`)** when available, falling back automatically to `libx264`.
-- **31 curated caption templates**: Distinct layouts, not palette-only duplicates. Includes editorial, lower-third, word emphasis, karaoke, neon, typewriter, and multilingual/RTL styles.
+- **14 distinct layout templates**: The gallery removes cards that only change font, color, or animation. The AI engine still offers 20 compositional recipes and filters each generated batch for unique geometry.
 - **AI Layout Engine**: A fast, deterministic local API gives AI agents four structurally different, editable design directions from a tiny JSON brief. No model, API key, prompt loop, or cloud request is required. See [AI_LAYOUT_ENGINE.md](./AI_LAYOUT_ENGINE.md).
 - **Template Studio**: Preview an AI-generated direction, fine-tune it with live controls, and save it as a reusable template.
 - **Resolution-aware export**: Render captioned video at Original, HD 1080p, 2K 1440p, or 4K 2160p, with captions laid out at the output resolution.

@@ -620,7 +620,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  min-height: 150px;
+  min-height: 0;
   box-shadow: 0 4px 14px rgba(0,0,0,0.35);
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
@@ -635,12 +635,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: 0 0 0 1px var(--lime);
 }
 .preset-stage {
-  height: 200px;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  height: auto;
   width: 100%;
   background: #9698a1;
-  display: grid;
-  place-items: center;
-  padding: 12px 14px;
+  padding: 0;
   overflow: hidden;
   transition: transform .18s ease;
 }

@@ -9,7 +9,7 @@ const ffprobe = require('ffprobe-static').path;
 
 const { presets } = require('./presets');
 const subtitles = require('./subtitles');
-const { generateLayouts, resolveLayout } = require('./ai-layout-engine');
+const { generateLayouts, resolveLayout, layoutSignature } = require('./ai-layout-engine');
 const { bounds, split, layoutLanes } = require('./public/timeline');
 
 function runCmd(cmd, args, options = {}) {
@@ -26,14 +26,15 @@ function runCmd(cmd, args, options = {}) {
 
 async function runUnitTests() {
   // 1. Curated studio templates
-  assert.equal(presets.length, 31, 'Expected 17 distinct core styles and 14 screenshot-inspired looks');
+  assert.equal(presets.length, 14, 'Expected 14 visually distinct caption compositions');
+  assert.equal(new Set(presets.map((p) => layoutSignature(p.style))).size, presets.length, 'Every visible template must use a unique composition');
   assert.ok(!presets.some((p) => ['social-neon-marker', 'dynamic-paper-indigo', 'simple-serif', 'ref-shadow', 'ref-smooth-cross', 'ref-motion-blur', 'ref-kinetic-stack'].includes(p.id)), 'Near-identical layout variants should not be separate templates');
   assert.ok(presets.some((p) => p.id === 'ref-lower-third'));
-  for (const name of ['Clean Apple', 'Shiny Text', 'Sliding Text', 'Gradient Pop', 'Glitch Cut', 'Karaoke Highlight', 'Typewriter', 'Kipped Paper', 'Metallic Serif']) {
-    assert.ok(presets.some((p) => p.name === name), `Missing screenshot-inspired style ${name}`);
+  for (const name of ['Cinematic Lower Third', 'Vertical Stack', 'Side Label', 'Editorial Ribbon', 'Top Kicker']) {
+    assert.ok(presets.some((p) => p.name.includes(name)), `Missing distinct composition ${name}`);
   }
   const categories = new Set(presets.map((p) => p.category));
-  for (const cat of ['Social', 'Dynamic', 'Editorial', 'Business', 'Retro']) {
+  for (const cat of ['Social', 'Editorial', 'AI Layouts']) {
     assert.ok(categories.has(cat), `Missing category ${cat}`);
   }
   for (const p of presets) {
@@ -46,7 +47,7 @@ async function runUnitTests() {
   const generated = generateLayouts(brief);
   assert.equal(generated.mood, 'editorial', 'Expected compact brief classification');
   assert.equal(generated.designs.length, 4);
-  assert.equal(new Set(generated.designs.map((d) => d.layout)).size, 4, 'AI directions should use distinct compositions');
+  assert.equal(new Set(generated.designs.map((d) => layoutSignature(d.style))).size, 4, 'AI directions should use visually distinct compositions');
   const resolved = resolveLayout({ ...brief, id: generated.designs[0].id });
   assert.deepEqual(resolved.style, generated.designs[0].style, 'AI layout choice should resolve to the same style');
   for (const mood of ['clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational']) {
@@ -122,7 +123,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: AI layout engine, 31 curated templates, screenshot-inspired motion, ASS renderer, timeline');
+  console.log('PASS [unit]: AI layout engine, 14 unique compositions, motion renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {
@@ -221,13 +222,13 @@ async function runIntegrationTests() {
     assert.ok(regrouped.tracks[0].cues.length >= 8, 'Expected single-word cues after regroup');
     console.log(`PASS [regroup]: 1-click resized into ${regrouped.tracks[0].cues.length} single-word cues`);
 
-    // Render with Violet Word Badge + Glow
-    const badgePreset = presets.find((p) => p.id === 'social-word-badge');
+    // Render a word pill + glow style independently of the smaller unique-layout gallery
+    const badgeStyle = { ...subtitles.defaultStyle, wordMode: 'pill', glowStrength: 4 };
     const renderStart = await (
       await fetch(`${base}/api/projects/${proj.id}/render`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trackId: updated.tracks[0].id, quality: 'fast', useGpu: true, style: badgePreset.style }),
+        body: JSON.stringify({ trackId: updated.tracks[0].id, quality: 'fast', useGpu: true, style: badgeStyle }),
       })
     ).json();
     const renderDone = await waitForJob(base, renderStart.id);

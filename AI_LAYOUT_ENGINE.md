@@ -44,15 +44,16 @@ that needs complete options immediately, generate with `"includeStyles":true`.
 
 ## What the engine composes
 
-The engine selects among 20 genuinely different caption compositions: centered
-word emphasis, active-word pill, left lower-third ribbon, top kicker, serif
+The engine composes from 20 design recipes: centered word emphasis, active-word
+pill, left lower-third ribbon, top kicker, serif
 title, double-outline impact stack, neon halo, paper card, typewriter card,
 cinema banner, split accent, quiet minimal, vertical stack, broadcast strip,
 asymmetric quote, script note, highlight slab, micro caption, side label, and
-soft focus. Mood and aspect ratio affect
-the palette and defaults; each result keeps an editable, renderer-safe style.
-Seeded selection is reproducible, and the generator has no external
-dependencies.
+soft focus. Before returning options, it removes candidates that share the same
+visible geometry (placement, alignment, background shape, and line width) even
+when their font, color, or animation differs. Mood and aspect ratio affect the
+palette and defaults; each result keeps an editable, renderer-safe style. Seeded
+selection is reproducible, and the generator has no external dependencies.
 
 ## Design references
 

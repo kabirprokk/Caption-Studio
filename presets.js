@@ -1,3 +1,5 @@
+const { generateLayouts, layoutSignature } = require('./ai-layout-engine');
+
 const presets = [
   // ═══════════════════════════ SOCIAL (14 Styles) ═══════════════════════════
   {
@@ -1311,19 +1313,34 @@ for (const [id, name, category, description, overrides] of referenceLooks) {
   presets.push({ id, name, category, description, style: { ...baseReferenceStyle, ...overrides }, custom: false });
 }
 
-// Keep one representative of each existing look family; palette-only variants
-// are customizable from the editor and don't need separate cards.
-const keepExisting = new Set([
-  'social-hormozi-lime', 'social-white-pill', 'social-word-badge', 'social-comic-stack',
-  'social-punchy-pink',
-  'dynamic-condensed-mint', 'dynamic-halo-white', 'simple-clean',
-  'simple-cursive', 'editorial-classic-serif',
-  'editorial-typewriter', 'business-crisp-stroke', 'retro-karaoke-tape',
-  'xc-viral-yellow', 'xc-neon-gradient', 'xc-urdu-nastaliq',
-  'xc-hindi-pop',
-]);
-const curatedPresets = presets.filter(
-  (preset) => keepExisting.has(preset.id) || preset.id.startsWith('ref-')
+// Preset cards are compositions, not a catalog of color/font/animation switches.
+// Keep a few familiar foundations, then fill the gallery with structurally unique
+// recipes from the same fast engine used by AI agents.
+const retainedFoundationIds = [
+  'simple-clean',
+  'social-white-pill',
+  'social-comic-stack',
+  'ref-lower-third',
+];
+const galleryMoods = ['clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational'];
+const generatedGallery = galleryMoods.flatMap((mood) =>
+  generateLayouts({ mood, format: 'portrait', count: 6, seed: 'textcap-gallery-v1' }).designs.map((design) => ({
+    ...design,
+    id: `layout-${design.layout}`,
+    category: 'AI Layouts',
+    custom: false,
+  }))
 );
+const layoutCandidates = [
+  ...retainedFoundationIds.map((id) => presets.find((preset) => preset.id === id)).filter(Boolean),
+  ...generatedGallery,
+];
+const seenLayoutSignatures = new Set();
+const curatedPresets = layoutCandidates.filter((preset) => {
+  const signature = layoutSignature(preset.style);
+  if (seenLayoutSignatures.has(signature)) return false;
+  seenLayoutSignatures.add(signature);
+  return true;
+});
 
 module.exports = { presets: curatedPresets };
