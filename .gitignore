@@ -5,3 +5,4 @@ tools/*.exe
 tools/*.dll
 sample*.mp4
 sample*.wav
+*.part

@@ -102,7 +102,7 @@ async function generateSpeechSampleVideo(tmpDir) {
     Add-Type -AssemblyName System.Speech;
     $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer;
     $synth.SetOutputToWaveFile('${wav.replace(/'/g, "''")}');
-    $synth.Speak('Welcome to Caption Studio. Short captions with frame accurate timing.');
+    $synth.Speak('Welcome to Textcap. Short captions with frame accurate timing.');
     $synth.Dispose();
   `;
   await runCmd('powershell.exe', ['-NoProfile', '-Command', psScript]);
@@ -137,7 +137,7 @@ async function runIntegrationTests() {
     windowsHide: true,
   });
 
-  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'caption-studio-test-'));
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'textcap-test-'));
   let createdProjectId = null;
 
   try {

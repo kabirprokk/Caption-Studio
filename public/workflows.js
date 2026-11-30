@@ -7,7 +7,7 @@ function setupStudioWorkflows() {
 
   home.innerHTML =
     '<header class="home-top">' +
-    '<div class="home-top-brand"><strong>Caption Studio</strong><span class="home-hw-badge">' + esc(hwLabel) + '</span></div>' +
+    '<div class="home-top-brand"><strong>Textcap</strong><span class="home-hw-badge">' + esc(hwLabel) + '</span></div>' +
     '<div class="home-top-actions"><button class="button quiet" id="homeTemplatesBtn">✦ Template Studio</button></div>' +
     '</header>' +
     '<section class="home-content">' +
@@ -78,12 +78,12 @@ function setupStudioWorkflows() {
           await api(`/api/projects/${p.id}`, { method: 'DELETE' });
           if (app.project?.id === p.id) {
             app.project = null;
-            localStorage.removeItem('captionStudioProject');
+            localStorage.removeItem('textcapProject');
             renderProject();
           }
           projects = projects.filter((x) => x.id !== p.id);
           renderHistory();
-          const last = projects.find((x) => x.id === localStorage.getItem('captionStudioProject')) || projects[0];
+          const last = projects.find((x) => x.id === localStorage.getItem('textcapProject')) || projects[0];
           $('homeContinue').hidden = !last;
           if (last) {
             $('continueName').textContent = last.name;
@@ -116,7 +116,7 @@ function setupStudioWorkflows() {
       await flushSave();
       projects = await api('/api/projects');
       renderHistory();
-      const last = projects.find((p) => p.id === localStorage.getItem('captionStudioProject')) || projects[0];
+      const last = projects.find((p) => p.id === localStorage.getItem('textcapProject')) || projects[0];
       $('homeContinue').hidden = !last;
       if (last) {
         $('continueName').textContent = last.name;

@@ -1,4 +1,4 @@
-# Caption Studio (Local GPU Edition)
+# Textcap (Local GPU Edition)
 
 A private, offline-first multilingual subtitle, timeline, and caption-template editor. Video, audio, transcripts, project files, and exports stay 100% on your computer. The app binds strictly to `127.0.0.1` with zero runtime cloud API calls.
 

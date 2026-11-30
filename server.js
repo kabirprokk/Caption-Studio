@@ -1201,7 +1201,7 @@ fs.mkdirSync(dataDir, { recursive: true });
 const server = http.createServer(handle);
 server.listen(PORT, '127.0.0.1', () => {
   const models = listModels();
-  console.log(`Caption Studio: http://127.0.0.1:${PORT}`);
+  console.log(`Textcap: http://127.0.0.1:${PORT}`);
   console.log(
     `${allPresets().length} presets (${builtInPresets.length} studio templates + ${customTemplates.length} custom) · ${fonts.length} OS fonts`
   );

@@ -728,7 +728,7 @@ async function loadProject(id) {
   app.revision = app.savedRevision = 0;
   app.lastCue = null;
   app.activeCue = null;
-  localStorage.setItem('captionStudioProject', id);
+  localStorage.setItem('textcapProject', id);
   renderProject();
 }
 
@@ -749,7 +749,7 @@ async function upload(file) {
     app.revision = app.savedRevision = 0;
     app.lastCue = null;
     app.activeCue = null;
-    localStorage.setItem('captionStudioProject', p.id);
+    localStorage.setItem('textcapProject', p.id);
     renderProject();
     window.showStudioEditor?.();
     notify('Media imported! Click Auto subtitles to transcribe.');
@@ -790,7 +790,7 @@ function updateHardwareBadge() {
 async function pollJob(id, onDone) {
   clearTimeout(app.jobTimer);
   const started = Date.now();
-  localStorage.setItem('captionStudioJob', JSON.stringify({ id, projectId: app.project.id }));
+  localStorage.setItem('textcapJob', JSON.stringify({ id, projectId: app.project.id }));
 
   const tick = async () => {
     try {
@@ -816,7 +816,7 @@ async function pollJob(id, onDone) {
         return;
       }
 
-      localStorage.removeItem('captionStudioJob');
+      localStorage.removeItem('textcapJob');
       updateHardwareBadge();
       if (j.status === 'error') {
         notify(j.error || 'Job failed', true);
@@ -826,7 +826,7 @@ async function pollJob(id, onDone) {
       }
     } catch (e) {
       showJob('error', 'Job status error', e.message);
-      localStorage.removeItem('captionStudioJob');
+      localStorage.removeItem('textcapJob');
       updateHardwareBadge();
       notify(e.message, true);
     }
@@ -1198,12 +1198,12 @@ async function boot() {
     updateStyleControls();
     bind();
 
-    const last = localStorage.getItem('captionStudioProject');
+    const last = localStorage.getItem('textcapProject');
     if (last) {
       try {
         await loadProject(last);
       } catch {
-        localStorage.removeItem('captionStudioProject');
+        localStorage.removeItem('textcapProject');
       }
     }
 
@@ -1211,12 +1211,12 @@ async function boot() {
     setupEditorExtras();
 
     try {
-      const pending = JSON.parse(localStorage.getItem('captionStudioJob'));
+      const pending = JSON.parse(localStorage.getItem('textcapJob'));
       if (pending && pending.projectId === app.project?.id) {
         pollJob(pending.id, async () => loadProject(pending.projectId));
       }
     } catch {
-      localStorage.removeItem('captionStudioJob');
+      localStorage.removeItem('textcapJob');
     }
   } catch (e) {
     notify(`Startup failed: ${e.message}`, true);

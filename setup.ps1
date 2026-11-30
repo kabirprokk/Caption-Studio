@@ -56,8 +56,8 @@ if ($ForceBinary -or -not (Test-Path -LiteralPath $cli) -or ($currentBackend -ne
   $asset = if ($useCuda) { 'whisper-bin-win-cuda-12.4.0-x64.zip' } else { 'whisper-bin-x64.zip' }
   $url = "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/$asset"
   Write-Host "Downloading whisper.cpp ($desiredBackend) binary..."
-  $archive = Join-Path $env:TEMP "caption-studio-$asset"
-  $extract = Join-Path $env:TEMP "caption-studio-extract-$desiredBackend"
+  $archive = Join-Path $env:TEMP "textcap-$asset"
+  $extract = Join-Path $env:TEMP "textcap-extract-$desiredBackend"
   if (Test-Path -LiteralPath $extract) { Remove-Item -LiteralPath $extract -Recurse -Force }
   Download-File -Url $url -OutFile $archive
   New-Item -ItemType Directory -Path $extract -Force | Out-Null

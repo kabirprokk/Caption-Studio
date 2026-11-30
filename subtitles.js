@@ -419,7 +419,7 @@ function buildAss(cues, rawStyle, dimensions = {}, fonts = []) {
   ].join('\n');
 
   const header = `[Script Info]
-Title: Caption Studio
+Title: Textcap
 ScriptType: v4.00+
 WrapStyle: 2
 ScaledBorderAndShadow: yes

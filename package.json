@@ -1,5 +1,5 @@
 {
-  "name": "caption-studio",
+  "name": "textcap",
   "version": "2.0.0",
   "description": "Private, offline GPU-accelerated multilingual subtitle and template studio",
   "main": "server.js",
@@ -26,5 +26,8 @@
     "ffprobe-static": "^3.1.0",
     "fontkit": "^3.0.0",
     "lucide-static": "^1.84.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
   }
 }

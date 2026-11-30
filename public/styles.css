@@ -1,5 +1,5 @@
 @font-face {
-  font-family: Studio;
+  font-family: Textcap;
   src: url('/vendor/files/dm-sans-latin-wght-normal.woff2') format('woff2');
   font-weight: 100 1000;
   font-display: swap;
@@ -20,7 +20,7 @@
   --lime: #b8f34e;
   --danger: #f07b8d;
   --success: #6de0a8;
-  font-family: Studio, system-ui, -apple-system, Segoe UI, Arial, sans-serif;
+  font-family: Textcap, system-ui, -apple-system, Segoe UI, Arial, sans-serif;
   font-synthesis: none;
 }
 
