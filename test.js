@@ -25,11 +25,10 @@ function runCmd(cmd, args, options = {}) {
 
 async function runUnitTests() {
   // 1. Curated studio templates
-  assert.equal(presets.length, 36, 'Expected 18 distinct core styles and 18 screenshot-inspired looks');
-  assert.ok(!presets.some((p) => ['social-neon-marker', 'dynamic-paper-indigo'].includes(p.id)), 'Duplicate lime/white caption-tag variants should be removed');
+  assert.equal(presets.length, 31, 'Expected 17 distinct core styles and 14 screenshot-inspired looks');
+  assert.ok(!presets.some((p) => ['social-neon-marker', 'dynamic-paper-indigo', 'simple-serif', 'ref-shadow', 'ref-smooth-cross', 'ref-motion-blur', 'ref-kinetic-stack'].includes(p.id)), 'Near-identical layout variants should not be separate templates');
   assert.ok(presets.some((p) => p.id === 'ref-lower-third'));
-  assert.ok(presets.some((p) => p.id === 'ref-kinetic-stack'));
-  for (const name of ['Clean Apple', 'Soft Shadow', 'Shiny Text', 'Smooth Cross', 'Sliding Text', 'Gradient Pop', 'Glitch Cut', 'Karaoke Highlight', 'Typewriter', 'Kipped Paper', 'Motion Blur', 'Metallic Serif']) {
+  for (const name of ['Clean Apple', 'Shiny Text', 'Sliding Text', 'Gradient Pop', 'Glitch Cut', 'Karaoke Highlight', 'Typewriter', 'Kipped Paper', 'Metallic Serif']) {
     assert.ok(presets.some((p) => p.name === name), `Missing screenshot-inspired style ${name}`);
   }
   const categories = new Set(presets.map((p) => p.category));
@@ -112,7 +111,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: 36 curated templates, screenshot-inspired motion styles, word-pill/glow ASS renderer, timeline');
+  console.log('PASS [unit]: 31 deduplicated templates, screenshot-inspired motion styles, word-pill/glow ASS renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {

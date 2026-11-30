@@ -1284,9 +1284,7 @@ const presets = [
 
 const referenceLooks = [
   ['ref-clean-apple', 'Clean Apple', 'Minimal', 'Crisp, bright text with a soft entrance and no distracting effects.', { font: 'Segoe UI', color: '#FFFFFF', accent: '#8FE7D2', outlineWidth: 0, shadowDepth: 1, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'fade', bold: false }],
-  ['ref-shadow', 'Soft Shadow', 'Minimal', 'Readable white type with a clean, restrained shadow.', { font: 'Arial', color: '#FFFFFF', accent: '#FFFFFF', outlineWidth: 0, shadowDepth: 4, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'fade', bold: true }],
   ['ref-shine', 'Shiny Text', 'Motion', 'A bright accent sweeps across each caption.', { font: 'Arial Black', color: '#E7FCFF', accent: '#36E6FF', outlineWidth: 2, shadowDepth: 2, glowStrength: 2, boxOpacity: 0, wordMode: 'none', animation: 'shine', bold: true }],
-  ['ref-smooth-cross', 'Smooth Cross', 'Motion', 'Soft, polished cross-fade with a subtle blur.', { font: 'Segoe UI', color: '#FFFFFF', accent: '#B99AFF', outlineWidth: 1, shadowDepth: 1, glowStrength: 1, boxOpacity: 0, wordMode: 'none', animation: 'smooth-cross', bold: true }],
   ['ref-sliding', 'Sliding Text', 'Motion', 'A smooth, short slide into place.', { font: 'Bahnschrift', color: '#FFFFFF', accent: '#B7FF47', outlineWidth: 2, shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'slide', bold: true }],
   ['ref-smooth-fade', 'Smooth Fade', 'Motion', 'Gentle fade-in, designed to stay out of the way.', { font: 'Segoe UI', color: '#FFFFFF', accent: '#FFFFFF', outlineWidth: 0, shadowDepth: 1, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'fade', bold: true }],
   ['ref-gradient', 'Gradient Pop', 'Color', 'A vivid violet-to-cyan gradient with a quick pop.', { font: 'Arial Black', color: '#FFFFFF', accent: '#7A5CFF', gradient: ['#FF56C7', '#7A5CFF', '#38D7FF'], outlineWidth: 2, shadowDepth: 2, glowStrength: 1, boxOpacity: 0, wordMode: 'none', animation: 'pop', bold: true }],
@@ -1296,11 +1294,9 @@ const referenceLooks = [
   ['ref-karaoke', 'Karaoke Highlight', 'Karaoke', 'Follow the spoken words with a clear active-word highlight.', { font: 'Arial Black', color: '#FFFFFF', accent: '#FFE53D', outlineWidth: 3, shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'karaoke-dim', animation: 'karaoke', bold: true }],
   ['ref-typewriter', 'Typewriter', 'Karaoke', 'Classic type-on reveal for narrated clips.', { font: 'Consolas', color: '#F8F4E8', accent: '#C8E1B2', outlineWidth: 1, shadowDepth: 0, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'typewriter', bold: false }],
   ['ref-paper', 'Kipped Paper', 'Creative', 'A warm paper-card treatment with bold, readable lettering.', { font: 'Georgia', color: '#24211F', accent: '#B94A37', outlineWidth: 0, shadowDepth: 0, glowStrength: 0, boxOpacity: 94, boxColor: '#F4E8D0', wordMode: 'none', animation: 'slide-up', bold: true }],
-  ['ref-motion-blur', 'Motion Blur', 'Motion', 'A silky, blurred entrance that resolves to sharp text.', { font: 'Bahnschrift', color: '#FFFFFF', accent: '#58D8FF', outlineWidth: 2, shadowDepth: 1, glowStrength: 1, boxOpacity: 0, wordMode: 'none', animation: 'blur-in', bold: true }],
   ['ref-metallic', 'Metallic Serif', 'Editorial', 'An elegant serif treatment with a warm metallic gradient.', { font: 'Bodoni MT', color: '#FFF4D7', accent: '#D8AE68', gradient: ['#FFF5D8', '#C18A3D', '#FFF1C6'], outlineWidth: 1, shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'fade', bold: false }],
   ['ref-editorial', 'Elegant Editorial', 'Editorial', 'High-contrast serif lettering with a quiet magazine-like entrance.', { font: 'Bodoni MT', color: '#FFF8EE', accent: '#EACFA9', outlineWidth: 0, shadowDepth: 1, glowStrength: 0, boxOpacity: 0, wordMode: 'none', animation: 'smooth-cross', bold: false, italic: true }],
   ['ref-lower-third', 'Cinematic Lower Third', 'Editorial', 'Left-aligned caption in a deep translucent ribbon, with a restrained gold accent.', { font: 'Georgia', fontSize: 48, color: '#FFF9F0', accent: '#E3BB78', outlineWidth: 0, shadowDepth: 0, glowStrength: 0, boxOpacity: 82, boxColor: '#15151A', wordMode: 'color', animation: 'slide-left', bold: false, align: 'left', position: 84, maxChars: 34 }],
-  ['ref-kinetic-stack', 'Kinetic Stack', 'Motion', 'Tall condensed headline type with a double sticker edge and punchy shake.', { font: 'Impact', fontSize: 70, color: '#FFFFFF', accent: '#54E7FF', outlineWidth: 4, outerOutlineWidth: 3, outerOutlineColor: '#10131C', shadowDepth: 2, glowStrength: 0, boxOpacity: 0, wordMode: 'color', animation: 'shake', bold: false, uppercase: true, maxChars: 16 }],
 ];
 
 const baseReferenceStyle = {
@@ -1321,7 +1317,7 @@ const keepExisting = new Set([
   'social-hormozi-lime', 'social-white-pill', 'social-word-badge', 'social-comic-stack',
   'social-punchy-pink',
   'dynamic-condensed-mint', 'dynamic-halo-white', 'simple-clean',
-  'simple-serif', 'simple-cursive', 'editorial-classic-serif',
+  'simple-cursive', 'editorial-classic-serif',
   'editorial-typewriter', 'business-crisp-stroke', 'retro-karaoke-tape',
   'xc-viral-yellow', 'xc-neon-gradient', 'xc-urdu-nastaliq',
   'xc-hindi-pop',
