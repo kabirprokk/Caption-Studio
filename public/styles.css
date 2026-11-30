@@ -925,6 +925,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .caption-text.animating.motion-glow { animation: captionGlow .28s both; }
 .caption-text.animating.motion-typewriter { animation: captionType .4s steps(14, end) both; overflow: hidden; }
 .caption-text.animating.motion-karaoke { animation: captionFade .14s both; }
+.caption-text.animating.motion-word-by-word { animation: captionWordByWord .3s both; }
+.caption-text.animating.motion-glow-pulse { animation: captionGlowPulse .8s ease-in-out infinite; }
+.caption-text.animating.motion-shake { animation: captionShake .4s both; }
+.caption-text.animating.motion-zoom-in { animation: captionZoomIn .26s both; }
+.preset-preview-line.animating.motion-word-by-word { animation: captionWordByWord .3s both; }
+.preset-preview-line.animating.motion-glow-pulse { animation: captionGlowPulse .8s ease-in-out infinite; }
+.preset-preview-line.animating.motion-shake { animation: captionShake .4s both; }
+.preset-preview-line.animating.motion-zoom-in { animation: captionZoomIn .26s both; }
 .preset-preview-line.animating.motion-fade { animation: captionFade .24s both; }
 .preset-preview-line.animating.motion-pop { animation: captionPop .24s cubic-bezier(.2, 1.25, .4, 1) both; }
 .preset-preview-line.animating.motion-slide-up { animation: captionUp .26s both; }
@@ -933,6 +941,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .preset-preview-line.animating.motion-bounce { animation: captionBounce .34s both; }
 .preset-preview-line.animating.motion-glow { animation: captionGlow .28s both; }
 .preset-preview-line.animating.motion-typewriter { animation: captionType .4s steps(14, end) both; overflow: hidden; }
+.caption-text.animating.motion-karaoke { animation: captionFade .14s both; }
+.caption-text.animating.motion-word-by-word { animation: captionWordByWord .3s both; }
+.caption-text.animating.motion-glow-pulse { animation: captionGlowPulse .8s ease-in-out infinite; }
+.caption-text.animating.motion-shake { animation: captionShake .4s both; }
+.caption-text.animating.motion-zoom-in { animation: captionZoomIn .26s both; }
+.preset-preview-line.animating.motion-word-by-word { animation: captionWordByWord .3s both; }
+.preset-preview-line.animating.motion-glow-pulse { animation: captionGlowPulse .8s ease-in-out infinite; }
+.preset-preview-line.animating.motion-shake { animation: captionShake .4s both; }
+.preset-preview-line.animating.motion-zoom-in { animation: captionZoomIn .26s both; }
 .preset-preview-line.animating.motion-karaoke { animation: captionFade .14s both; }
 @keyframes captionFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes captionPop { from { opacity: 0; scale: .78; } to { opacity: 1; scale: 1; } }
@@ -942,6 +959,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @keyframes captionBounce { 0% { scale: .64; opacity: 0; } 65% { scale: 1.1; opacity: 1; } 100% { scale: 1; } }
 @keyframes captionGlow { from { filter: blur(5px); opacity: .25; } to { filter: blur(0); opacity: 1; } }
 @keyframes captionType { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes captionShake { 0% { transform: translateX(0); } 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
+@keyframes captionZoomIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes captionGlowPulse { 0% { filter: blur(6px); opacity: .3; } 50% { filter: blur(0); opacity: 1; } 100% { filter: blur(6px); opacity: .3; } }
+@keyframes captionWordByWord { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
 
 /* Transport Bar */
 .transport {

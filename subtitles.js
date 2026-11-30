@@ -1,4 +1,4 @@
-const animations = ['none', 'fade', 'pop', 'slide-up', 'slide-left', 'zoom', 'bounce', 'glow', 'typewriter', 'karaoke'];
+const animations = ['none', 'fade', 'pop', 'slide-up', 'slide-left', 'zoom', 'bounce', 'glow', 'typewriter', 'karaoke', 'word-by-word', 'glow-pulse', 'shake', 'zoom-in'];
 const wordModes = ['none', 'color', 'pill', 'karaoke-dim'];
 
 const defaultStyle = {
@@ -10,11 +10,15 @@ const defaultStyle = {
   accent: '#B8F34E',
   outlineColor: '#101218',
   outlineWidth: 3,
+  outerOutlineColor: '#000000',
+  outerOutlineWidth: 0,
   shadowDepth: 2.5,
   boxOpacity: 0,
   boxColor: '#10131E',
+  boxRadius: 6,
   glowStrength: 0,
   glowColor: '#FF49B8',
+  gradient: null,
   wordMode: 'color',
   position: 80,
   align: 'center',
@@ -23,6 +27,8 @@ const defaultStyle = {
   lowercase: false,
   spacing: 0,
   maxChars: 22,
+  rtl: false,
+  lineHeight: 1.1,
 };
 
 function isLightHex(color) {
@@ -54,6 +60,35 @@ const assColor = (color, alpha = 0) => {
 const assBgr = (color) => {
   const h = hex(color, '#FFFFFF').slice(1);
   return `&H${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}&`.toUpperCase();
+};
+
+// Interpolate between two hex colors by t in [0,1]
+const lerpColor = (a, b, t) => {
+  const ha = hex(a, '#FFFFFF').slice(1);
+  const hb = hex(b, '#FFFFFF').slice(1);
+  const r = Math.round(parseInt(ha.slice(0, 2), 16) + (parseInt(hb.slice(0, 2), 16) - parseInt(ha.slice(0, 2), 16)) * t);
+  const g = Math.round(parseInt(ha.slice(2, 4), 16) + (parseInt(hb.slice(2, 4), 16) - parseInt(ha.slice(2, 4), 16)) * t);
+  const bl = Math.round(parseInt(ha.slice(4, 6), 16) + (parseInt(hb.slice(4, 6), 16) - parseInt(ha.slice(4, 6), 16)) * t);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bl.toString(16).padStart(2, '0')}`.toUpperCase();
+};
+
+// Spread a gradient across characters of text
+const gradientText = (text, gradient) => {
+  if (!Array.isArray(gradient) || gradient.length < 2) return text;
+  const chars = [...text];
+  const n = chars.length;
+  if (!n) return text;
+  return chars
+    .map((ch, i) => {
+      if (ch === ' ' || ch === '\\') return ch;
+      const t = n > 1 ? i / (n - 1) : 0;
+      const seg = t * (gradient.length - 1);
+      const idx = Math.min(gradient.length - 2, Math.floor(seg));
+      const localT = seg - idx;
+      const c = lerpColor(gradient[idx], gradient[idx + 1], localT);
+      return `{\\1c${assBgr(c)}}${ch}`;
+    })
+    .join('');
 };
 
 const assTime = (seconds) => {
@@ -106,11 +141,15 @@ function normalizeStyle(raw = {}, availableFonts = []) {
     accent: hex(s.accent, defaultStyle.accent),
     outlineColor: hex(s.outlineColor, defaultStyle.outlineColor),
     outlineWidth: clamp(s.outlineWidth, 0, 10),
+    outerOutlineColor: hex(s.outerOutlineColor, defaultStyle.outerOutlineColor),
+    outerOutlineWidth: clamp(s.outerOutlineWidth, 0, 12),
     shadowDepth: clamp(s.shadowDepth, 0, 10),
     boxOpacity: clamp(s.boxOpacity, 0, 100),
     boxColor: hex(s.boxColor, defaultStyle.boxColor),
+    boxRadius: clamp(s.boxRadius, 0, 40),
     glowStrength: clamp(s.glowStrength, 0, 12),
     glowColor: hex(s.glowColor, defaultStyle.glowColor),
+    gradient: Array.isArray(s.gradient) && s.gradient.length ? s.gradient.map((c) => hex(c, defaultStyle.color)) : null,
     wordMode,
     position: clamp(s.position, 15, 94),
     align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center',
@@ -119,6 +158,8 @@ function normalizeStyle(raw = {}, availableFonts = []) {
     lowercase: !s.uppercase && !!s.lowercase,
     spacing: clamp(s.spacing, -2, 8),
     maxChars: clamp(s.maxChars, 10, 80),
+    rtl: !!s.rtl,
+    lineHeight: clamp(s.lineHeight, 0.8, 2.5),
   };
 }
 
@@ -304,6 +345,18 @@ function motion(cue, style, width, height, skipFadeOut = false) {
       return `{\\move(${x + Math.round(width * 0.04)},${y},${x},${y},0,${intro})\\fad(${intro},${outro})}`;
     case 'glow':
       return `${pos}{\\blur4\\t(0,${intro},\\blur0)\\fad(${intro},${outro})}`;
+    case 'word-by-word':
+      return `${pos}{\\alpha&HFF&\\t(0,${intro},\\alpha&H00&)\\fad(${intro},${outro})}`;
+    case 'glow-pulse': {
+      const g = Math.max(2, Math.round((style.glowStrength || 2) * 2.4 * (height / 1080) * 10) / 10);
+      return `${pos}{\\blur${g}\\t(0,${intro},\\blur0)\\t(${intro},${ms},\\blur${g})\\fad(${intro},${outro})}`;
+    }
+    case 'shake': {
+      const dx = Math.max(2, Math.round(width * 0.006));
+      return `${pos}{\\t(0,${Math.round(intro * 0.2)},\\move(${x + dx},${y},${x},${y}))\\t(${Math.round(intro * 0.2)},${Math.round(intro * 0.4)},\\move(${x - dx},${y},${x},${y}))\\t(${Math.round(intro * 0.4)},${intro},\\move(${x + Math.round(dx / 2)},${y},${x},${y}))\\fad(${intro},${outro})}`;
+    }
+    case 'zoom-in':
+      return `${pos}{\\fscx40\\fscy40\\alpha&HFF&\\t(0,${intro},\\fscx100\\fscy100\\alpha&H00&)\\fad(${intro},${outro})}`;
     case 'typewriter': {
       const yTop = Math.max(0, Math.round(y - height * 0.25));
       const yBot = Math.min(height, Math.round(y + height * 0.25));
@@ -437,17 +490,25 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
   const events = [];
   for (const cue of normalizeCues(cues)) {
+    let cueText = cue.text;
+    if (style.rtl) cueText = cueText.split(/\s+/).reverse().join(' ');
     if (style.wordMode !== 'none') {
       events.push(...buildActiveWordEvents(cue, style, width, height, scale));
       continue;
     }
-    const raw = applyCase(cue.text, style);
+    let raw = applyCase(cueText, style);
+    if (style.gradient) raw = gradientText(raw, style.gradient);
     const text = wrapText(raw, style.maxChars);
     const prefix = motion(cue, style, width, height);
     if (style.glowStrength > 0) {
       const { pos } = posTag(style, width, height);
       const glowBlur = Math.round(style.glowStrength * 1.8 * scale * 10) / 10;
       events.push(`Dialogue: 0,${assTime(cue.start)},${assTime(cue.end)},Glow,,0,0,0,,${pos}{\\blur${glowBlur}}${text}`);
+    }
+    // Outer stroke layer (double outline) on layer 0
+    if (style.outerOutlineWidth > 0) {
+      const outerBord = Math.round((style.outlineWidth + style.outerOutlineWidth) * scale * 10) / 10;
+      events.push(`Dialogue: 0,${assTime(cue.start)},${assTime(cue.end)},Main,,0,0,0,,${prefix}{\\3c${assBgr(style.outerOutlineColor)}\\bord${outerBord}}${text}`);
     }
     events.push(`Dialogue: 1,${assTime(cue.start)},${assTime(cue.end)},Main,,0,0,0,,${prefix}${text}`);
   }

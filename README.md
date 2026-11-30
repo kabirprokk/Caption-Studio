@@ -8,6 +8,8 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 - **NVIDIA CUDA + Flash Attention + Silero VAD v6**: Automatically accelerates transcription on NVIDIA GPUs (with automatic CPU fallback) and skips silence with Silero VAD to eliminate hallucinations and speed up long recordings.
 - **Hardware-Accelerated MP4 Export**: Burns styled ASS/libass captions with **NVIDIA NVENC (`h264_nvenc`)** when available, falling back automatically to `libx264`.
 - **144+ Caption Presets & Template Studio**: 12 art directions × 12 treatments, dynamic OS font loading in browser preview, 10 ASS animations (including word-level karaoke), and a standalone Template Studio to save/manage custom looks.
+
+- **HD Viral Style Library (60+ presets)**: Ported high-quality animated caption styles (gradients, outer strokes, glow, shake, zoom-in, word-by-word, glow-pulse) with multilingual + RTL support (Urdu, Arabic, Hindi).
 - **Pro Timeline Editor**: Multi-row collision-free lanes, drag-to-move, edge trimming, word-aware split at playhead, 50-step undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`), zoom (1×–12×), and resizable height.
 
 ## Quick Start
@@ -36,3 +38,13 @@ npm test
 
 - **Translation to English**: OpenAI's `large-v3-turbo` is optimized for same-language transcription. For speech-to-English translation (`-tr`), install `medium-q5_0` or `large-v3-q5_0` with `./setup.ps1 -Model large-v3-q5_0`.
 - **Hindi & Urdu Scripts**: Select Hindi (`hi`) or Urdu (`ur`) explicitly in the Auto Subtitles dialog to enforce Devanagari or Urdu script output.
+
+## Text Behind Subject (optional)
+
+Enable "Text behind subject" in the Export dialog to composite captions behind the main subject (person) in the video. Requires Python 3 + rembg:
+
+```powershell
+pip install rembg opencv-python numpy
+```
+
+If these are missing, the export falls back to standard burned-in captions.

@@ -631,7 +631,15 @@ async function transcribe(id, body, job) {
           ? 'यह हिंदी भाषा का ऑडियो है। हिंदी शब्द देवनागरी लिपि में लिखें।'
           : chosenLang === 'ur'
             ? 'یہ اردو زبان کی آڈیو ہے۔ اردو الفاظ اردو رسم الخط میں لکھیں۔'
-            : null;
+            : chosenLang === 'ar'
+              ? 'هذا صوت باللغة العربية. اكتب الكلمات بالخط العربي.'
+              : chosenLang === 'zh'
+                ? '这是中文音频。请用简体中文书写。'
+                : chosenLang === 'ja'
+                  ? 'これは日本語の音声です。日本語で書き起こしてください。'
+                  : chosenLang === 'ko'
+                    ? '이것은 한국어 오디오입니다. 한국어로 받아쓰세요.'
+                    : null;
       if (prompt && !body.translateEnglish) {
         a.push('--prompt', prompt, '--carry-initial-prompt');
       }
@@ -851,6 +859,42 @@ async function render(id, body, job) {
       );
     }
 
+    // Optional: "text behind subject" compositing using a segmentation sidecar
+    if (body.textBehind) {
+      job.progress = 95;
+      job.message = 'Segmenting subject for text-behind effect (Python + rembg)';
+      const subjectWebm = path.join(dir, 'subject-cutout.webm');
+      const python = process.env.PYTHON_BIN || 'python';
+      let segOk = false;
+      try {
+        await run(python, [path.join(toolsDir, 'segment_subject.py'), source, subjectWebm], { cwd: dir });
+        segOk = fs.existsSync(subjectWebm);
+      } catch (e) {
+        job.message = `Subject segmentation unavailable (${e.message.slice(0, 120)}) — keeping standard render`;
+      }
+      if (segOk) {
+        const behindOutput = `export-${Date.now()}-behind.mp4`;
+        const behindPath = path.join(dir, behindOutput);
+        job.message = 'Compositing subject over captions (text behind)';
+        await run(ffmpeg, [
+          '-y',
+          '-i', outputPath,
+          '-i', subjectWebm,
+          '-filter_complex', '[1:v]format=rgba[fg];[0:v][fg]overlay=0:0:shortest=1',
+          '-c:v', useNvenc ? 'h264_nvenc' : 'libx264',
+          ...(useNvenc ? ['-preset', 'p4', '-rc', 'vbr', '-cq', '21', '-b:v', '0'] : ['-preset', 'fast', '-crf', '20']),
+          '-pix_fmt', 'yuv420p',
+          '-c:a', 'aac', '-b:a', '192k',
+          '-movflags', '+faststart',
+          behindPath,
+        ], { cwd: dir });
+        // Replace output with composited version
+        await fsp.unlink(outputPath).catch(() => {});
+        await fsp.rename(behindPath, outputPath);
+        // keep output filename as original
+      }
+    }
+
     state.exports.unshift({
       file: output,
       created: Date.now(),
@@ -924,6 +968,11 @@ async function handle(req, res) {
 
     if (p === '/api/config' && req.method === 'GET') {
       const models = listModels();
+      let textBehindReady = false;
+      try {
+        const { out } = await run(process.env.PYTHON_BIN || 'python', ['-c', 'import rembg, cv2; print("ok")'], { timeout: 5000 });
+        textBehindReady = out.includes('ok');
+      } catch { textBehindReady = false; }
       reply(res, 200, {
         presets: allPresets(),
         fonts: fonts.map((f) => ({ id: f.id, name: f.name })),
@@ -938,6 +987,7 @@ async function handle(req, res) {
         gpuName: hw.gpuName,
         dtwReady: true,
         nvencReady,
+        textBehindReady,
         cpuThreads: os.cpus().length,
       });
       return;

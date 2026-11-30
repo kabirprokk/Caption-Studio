@@ -249,16 +249,21 @@ function buildPresetCardPreview(p) {
       ? `color-mix(in srgb, ${s.boxColor} ${s.boxOpacity}%, transparent)`
       : 'transparent';
 
+  const gradientCss = Array.isArray(s.gradient) && s.gradient.length
+    ? `background:linear-gradient(90deg, ${s.gradient.join(',')});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;`
+    : '';
+
   const lineStyle = [
     `font-family:'${esc(s.font)}',sans-serif`,
     `font-size:${fontSize}px`,
     `font-weight:${s.bold ? '800' : '500'}`,
     `font-style:${s.italic ? 'italic' : 'normal'}`,
     `letter-spacing:${(s.spacing * 0.35).toFixed(2)}px`,
-    `color:${s.color}`,
+    gradientCss ? '' : `color:${s.color}`,
     `background:${bg}`,
     stroke > 0 ? `-webkit-text-stroke:${stroke * 2}px ${s.outlineColor}` : '',
     shadows.length ? `text-shadow:${shadows.join(',')}` : '',
+    s.rtl ? 'direction:rtl' : '',
   ]
     .filter(Boolean)
     .join(';');
@@ -271,8 +276,9 @@ function buildPresetCardPreview(p) {
   } else {
     inner = `${esc(prefix)}${sep}${esc(last)}`;
   }
+  const wrap = gradientCss ? `<span style="${gradientCss}">${inner}</span>` : inner;
 
-  return `<span class="preset-preview-line" style="${lineStyle}">${inner}</span>`;
+  return `<span class="preset-preview-line" style="${lineStyle}">${wrap}</span>`;
 }
 
 function renderPresets() {
@@ -520,11 +526,25 @@ function applyCaptionStyle(el, s, scale) {
   el.style.color = s.color;
   el.style.letterSpacing = `${s.spacing * scale}px`;
   el.style.textAlign = s.align;
+  el.style.direction = s.rtl ? 'rtl' : 'ltr';
   el.style.top = `${s.position}%`;
   el.style.left = s.align === 'left' ? '8%' : s.align === 'right' ? 'auto' : '50%';
   el.style.right = s.align === 'right' ? '8%' : 'auto';
   el.style.transform = s.align === 'center' ? 'translate(-50%,-50%)' : 'translateY(-50%)';
   el.style.background = s.boxOpacity ? `color-mix(in srgb, ${s.boxColor} ${s.boxOpacity}%, transparent)` : 'none';
+  if (s.boxOpacity) el.style.borderRadius = `${Math.round((s.boxRadius || 6) * scale)}px`;
+  else el.style.borderRadius = '0';
+  if (Array.isArray(s.gradient) && s.gradient.length) {
+    el.style.background = `linear-gradient(90deg, ${s.gradient.join(',')})`;
+    el.style.webkitBackgroundClip = 'text';
+    el.style.backgroundClip = 'text';
+    el.style.webkitTextFillColor = 'transparent';
+    el.style.color = 'transparent';
+  } else {
+    el.style.webkitBackgroundClip = '';
+    el.style.backgroundClip = '';
+    el.style.webkitTextFillColor = '';
+  }
 
   const o = s.boxOpacity > 0 ? 0 : Math.max(0, s.outlineWidth * scale);
   const sh = s.boxOpacity > 0 ? 0 : Math.max(0, s.shadowDepth * scale);
@@ -932,6 +952,16 @@ function setupModels() {
     ? `Hardware encode with NVIDIA NVENC (${c.gpuName})`
     : 'Hardware encode (using libx264 CPU encoder)';
 
+  const tb = $('exportTextBehind');
+  if (tb) {
+    tb.disabled = !c.textBehindReady;
+    tb.checked = false;
+    const lbl = tb.parentElement?.querySelector('span');
+    if (lbl) lbl.textContent = c.textBehindReady
+      ? 'Text behind subject (object-aware segmentation)'
+      : 'Text behind subject (requires Python + rembg: pip install rembg opencv-python)';
+  }
+
   updateHardwareBadge();
   updateTranscribeHint();
 }
@@ -1198,6 +1228,7 @@ function bind() {
           style: app.project.style,
           quality: $('exportQuality').value,
           useGpu: $('exportGpuToggle').checked,
+          textBehind: $('exportTextBehind')?.checked || false,
         }),
       });
       pollJob(j.id, async (done) => {
