@@ -15,6 +15,7 @@ const app = {
   jobTimer: null,
   loadedFonts: new Set(),
 };
+let presetHoverTimer = null;
 
 const ICONS = {
   play: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
@@ -275,6 +276,7 @@ function buildPresetCardPreview(p) {
 }
 
 function renderPresets() {
+  if (presetHoverTimer) { clearInterval(presetHoverTimer); presetHoverTimer = null; }
   const query = $('presetSearch').value.trim().toLowerCase();
   const rows = app.config.presets.filter(
     (p) =>
@@ -338,6 +340,55 @@ function renderPresets() {
         applyPreset(card.dataset.preset);
       }
     };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.onmouseenter = () => {
+      if (reducedMotion) return;
+      const preset = app.config.presets.find((x) => x.id === card.dataset.preset);
+      if (!preset) return;
+      const s = preset.style;
+      const line = card.querySelector('.preset-preview-line');
+      if (!line) return;
+      if (presetHoverTimer) { clearInterval(presetHoverTimer); presetHoverTimer = null; }
+      line.classList.remove('animating');
+      void line.offsetWidth;
+      line.classList.add('animating', `motion-${s.animation}`);
+
+      const mode = s.wordMode || 'none';
+      if (mode !== 'none') {
+        const sample = 'Just like this';
+        const tokens = sample.trim().split(/\s+/).filter(Boolean).map((t) => ({ text: t }));
+        const words = s.uppercase ? tokens.map((t) => ({ text: t.text.toLocaleUpperCase() })) : tokens;
+        let idx = 0;
+        const tick = () => {
+          line.innerHTML = renderStyledWordsHtml(words, idx, { ...s, wordMode: mode });
+          idx = (idx + 1) % words.length;
+        };
+        tick();
+        presetHoverTimer = setInterval(tick, 420);
+      }
+    };
+    card.onmouseleave = () => {
+      if (presetHoverTimer) { clearInterval(presetHoverTimer); presetHoverTimer = null; }
+      const preset = app.config.presets.find((x) => x.id === card.dataset.preset);
+      const line = card.querySelector('.preset-preview-line');
+      if (!line || !preset) return;
+      line.classList.remove('animating');
+      const s = preset.style;
+      const isUpper = !!s.uppercase;
+      const prefix = isUpper ? 'JUST LIKE' : 'Just like';
+      const last = isUpper ? 'THIS' : 'this';
+      const sep = preset.stackPreview ? '<br>' : ' ';
+      if (s.wordMode === 'pill') {
+        line.innerHTML = `${esc(prefix)}${sep}<span class="preset-word-pill" style="background:${s.accent};color:#fff;-webkit-text-stroke:0 transparent;text-shadow:none">${esc(last)}</span>`;
+      } else if (s.wordMode === 'color' || s.wordMode === 'karaoke-dim') {
+        line.innerHTML = `${esc(prefix)}${sep}<span style="color:${s.accent}">${esc(last)}</span>`;
+      } else {
+        line.innerHTML = `${esc(prefix)}${sep}${esc(last)}`;
+      }
+    };
+    card.onfocus = card.onmouseenter;
+    card.onblur = card.onmouseleave;
   }
 }
 
