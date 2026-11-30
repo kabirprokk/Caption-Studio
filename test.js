@@ -11,6 +11,7 @@ const { presets } = require('./presets');
 const subtitles = require('./subtitles');
 const { generateLayouts, resolveLayout, layoutSignature } = require('./ai-layout-engine');
 const { toHinglishCues } = require('./hinglish');
+const { resolveTranscriptionMode } = require('./transcription-mode');
 const { bounds, split, layoutLanes } = require('./public/timeline');
 
 function runCmd(cmd, args, options = {}) {
@@ -26,6 +27,9 @@ function runCmd(cmd, args, options = {}) {
 }
 
 async function runUnitTests() {
+  assert.deepEqual(resolveTranscriptionMode('hinglish'), { hinglish: true, whisperLanguage: 'hi' }, 'Hinglish must not use auto mode that can translate the utterance into English');
+  assert.deepEqual(resolveTranscriptionMode('en'), { hinglish: false, whisperLanguage: 'en' });
+  assert.deepEqual(resolveTranscriptionMode('auto'), { hinglish: false, whisperLanguage: 'auto' });
   const romanized = toHinglishCues([{ start: 0, end: 1, text: 'नमस्ते दोस्तों' }]);
   assert.match(romanized[0].text, /Namaste/i, 'Hinglish captions should be romanized');
   const sentenceCues = toHinglishCues([{

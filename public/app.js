@@ -1012,13 +1012,16 @@ function updateTranscribeHint() {
     ? 'Review names and technical words; even the largest local model can mishear unclear audio.'
     : 'For best wording accuracy, choose a Large-v3 model; Turbo prioritizes speed. Review names and technical words.';
   const speedTip = speed === 'fast'
-    ? 'Fastest mode uses beam 1 and skips DTW alignment. Choose Balanced/Best accuracy for more careful decoding and tighter word sync.'
+    ? 'Fastest uses beam 1 and skips DTW. It will select an installed small/base model when available.'
     : speed === 'balanced'
       ? 'Balanced uses a smaller beam with DTW word alignment.'
       : 'Best accuracy uses the full beam search and DTW word alignment; it takes longer.';
   $('transcribeHint').textContent = isHinglish
-    ? `${accel} Hinglish uses mixed Hindi/English recognition, romanizes Hindi-script words, and preserves spoken English. ${speedTip} ${accuracyTip}`
+    ? `${accel} Hinglish pins recognition to Hindi (not English translation), then romanizes Hindi words and preserves English words. ${speedTip} ${accuracyTip}`
     : `${accel} Choose Hinglish for Roman-script Hindi, or Hindi/Urdu for native-script captions. ${speedTip} ${accuracyTip}`;
+  if (speed === 'fast' && !c.models.some((name) => ['small-q5_1', 'small', 'base-q5_1', 'base', 'tiny-q5_1', 'tiny'].includes(name))) {
+    $('transcribeHint').textContent += ' Only a large model is installed; for a major CPU speed-up install the multilingual small model with .\\setup.ps1 -Model small-q5_1.';
+  }
 }
 
 function setupModels() {
@@ -1026,7 +1029,10 @@ function setupModels() {
   $('modelSelect').innerHTML =
     c.models.map((m) => `<option value="${esc(m)}">${esc(MODEL_LABELS[m] || m)}</option>`).join('') ||
     '<option value="">No local model installed</option>';
-  if (c.defaultModel) $('modelSelect').value = c.defaultModel;
+  const fastModel = ['small-q5_1', 'small', 'base-q5_1', 'base', 'tiny-q5_1', 'tiny']
+    .find((name) => c.models.includes(name));
+  const preferredModel = $('transcribeSpeed')?.value === 'fast' && fastModel ? fastModel : c.defaultModel;
+  if (preferredModel) $('modelSelect').value = preferredModel;
 
   $('useGpuToggle').checked = !!c.gpuReady;
   $('useGpuToggle').disabled = !c.gpuReady;
@@ -1272,7 +1278,16 @@ function bind() {
     $('transcribeDialog').showModal();
   };
   $('modelSelect').onchange = updateTranscribeHint;
-  $('transcribeSpeed').onchange = updateTranscribeHint;
+  $('transcribeSpeed').onchange = () => {
+    if ($('transcribeSpeed').value === 'fast') {
+      const fastModel = ['small-q5_1', 'small', 'base-q5_1', 'base', 'tiny-q5_1', 'tiny']
+        .find((name) => app.config.models.includes(name));
+      if (fastModel) $('modelSelect').value = fastModel;
+    } else if (app.config.defaultModel) {
+      $('modelSelect').value = app.config.defaultModel;
+    }
+    updateTranscribeHint();
+  };
   $('translateEnglish').onchange = updateTranscribeHint;
   $('languageSelect').onchange = () => {
     if ($('languageSelect').value === 'hinglish') $('translateEnglish').checked = false;

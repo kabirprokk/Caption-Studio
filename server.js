@@ -11,6 +11,7 @@ const ffprobe = require('ffprobe-static').path;
 const { presets: builtInPresets } = require('./presets');
 const { generateLayouts, resolveLayout } = require('./ai-layout-engine');
 const { toHinglishCues } = require('./hinglish');
+const { resolveTranscriptionMode } = require('./transcription-mode');
 const {
   animations,
   wordModes,
@@ -609,9 +610,12 @@ async function transcribe(id, body, job) {
 
     const prefix = path.join(dir, 'transcription');
     const rawLang = String(body.language || 'auto').trim().toLowerCase();
-    const wantHinglish = rawLang === 'hinglish' || rawLang === 'hi-latn' || Boolean(body.hinglish);
+    const { hinglish: wantHinglish, whisperLanguage } = resolveTranscriptionMode(rawLang, body.hinglish);
     const translateEnglish = Boolean(body.translateEnglish) && !wantHinglish;
-    let lang = wantHinglish ? 'auto' : /^[a-z]{2,3}$/i.test(rawLang) ? rawLang : 'auto';
+    // Hinglish uses Hindi grammatical structure. Pin Whisper to Hindi so
+    // auto-detection cannot mistake code-switched speech for English and
+    // translate the entire utterance instead of transcribing it.
+    let lang = whisperLanguage;
     const speed = ['fast', 'balanced', 'accurate'].includes(body.speed) ? body.speed : 'fast';
     const decodeBeam = speed === 'fast' ? 1 : speed === 'balanced' ? 3 : 5;
     const phraseMode = PHRASE_PRESETS[body.phraseLength] ? body.phraseLength : 'short';
@@ -700,7 +704,7 @@ async function transcribe(id, body, job) {
       const label = gpuFlag ? 'GPU · CUDA' : 'CPU';
       const runDtw = enableDtw && speed !== 'fast' && dtwPreset;
       const alignTag = runDtw ? ' · DTW Sync' : speed === 'fast' ? ' · fast decode' : '';
-      const transcriptionLang = wantHinglish ? 'auto' : lang;
+      const transcriptionLang = lang;
       job.message = `Transcribing ${wantHinglish ? 'mixed Hindi/English speech' : lang === 'auto' ? 'speech' : lang.toUpperCase()} (${label}${alignTag}) · ${model.name}`;
       await run(whisper, buildArgs(gpuFlag, transcriptionLang, runDtw), { cwd: dir, onOutput, job });
     };
