@@ -992,6 +992,7 @@ function updateTranscribeHint() {
   const c = app.config;
   const model = $('modelSelect').value;
   const isHinglish = $('languageSelect').value === 'hinglish';
+  const speed = $('transcribeSpeed').value;
   $('translateEnglish').disabled = isHinglish;
   if (isHinglish) $('translateEnglish').checked = false;
   const translate = $('translateEnglish').checked;
@@ -1010,9 +1011,14 @@ function updateTranscribeHint() {
   const accuracyTip = /large-v3/.test(model)
     ? 'Review names and technical words; even the largest local model can mishear unclear audio.'
     : 'For best wording accuracy, choose a Large-v3 model; Turbo prioritizes speed. Review names and technical words.';
+  const speedTip = speed === 'fast'
+    ? 'Fastest mode uses beam 1 and skips DTW alignment. Choose Balanced/Best accuracy for more careful decoding and tighter word sync.'
+    : speed === 'balanced'
+      ? 'Balanced uses a smaller beam with DTW word alignment.'
+      : 'Best accuracy uses the full beam search and DTW word alignment; it takes longer.';
   $('transcribeHint').textContent = isHinglish
-    ? `${accel} Hinglish uses mixed Hindi/English recognition, romanizes Hindi-script words, preserves spoken English, and keeps word timing. ${accuracyTip}`
-    : `${accel} Choose Hinglish for Roman-script Hindi, or Hindi/Urdu for native-script captions. ${accuracyTip}`;
+    ? `${accel} Hinglish uses mixed Hindi/English recognition, romanizes Hindi-script words, and preserves spoken English. ${speedTip} ${accuracyTip}`
+    : `${accel} Choose Hinglish for Roman-script Hindi, or Hindi/Urdu for native-script captions. ${speedTip} ${accuracyTip}`;
 }
 
 function setupModels() {
@@ -1266,6 +1272,7 @@ function bind() {
     $('transcribeDialog').showModal();
   };
   $('modelSelect').onchange = updateTranscribeHint;
+  $('transcribeSpeed').onchange = updateTranscribeHint;
   $('translateEnglish').onchange = updateTranscribeHint;
   $('languageSelect').onchange = () => {
     if ($('languageSelect').value === 'hinglish') $('translateEnglish').checked = false;
@@ -1288,6 +1295,7 @@ function bind() {
           model: $('modelSelect').value,
           language: $('languageSelect').value,
           phraseLength: chosenLength,
+          speed: $('transcribeSpeed').value,
           translateEnglish: $('translateEnglish').checked,
           useGpu: $('useGpuToggle').checked,
         }),

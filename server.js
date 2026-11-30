@@ -612,6 +612,8 @@ async function transcribe(id, body, job) {
     const wantHinglish = rawLang === 'hinglish' || rawLang === 'hi-latn' || Boolean(body.hinglish);
     const translateEnglish = Boolean(body.translateEnglish) && !wantHinglish;
     let lang = wantHinglish ? 'auto' : /^[a-z]{2,3}$/i.test(rawLang) ? rawLang : 'auto';
+    const speed = ['fast', 'balanced', 'accurate'].includes(body.speed) ? body.speed : 'fast';
+    const decodeBeam = speed === 'fast' ? 1 : speed === 'balanced' ? 3 : 5;
     const phraseMode = PHRASE_PRESETS[body.phraseLength] ? body.phraseLength : 'short';
     const defaultThreads = Math.min(12, Math.max(4, Math.floor(os.cpus().length * 0.75)));
     const threads = String(Math.max(1, Math.min(os.cpus().length, Number(body.threads) || defaultThreads)));
@@ -632,6 +634,8 @@ async function transcribe(id, body, job) {
         '-pp',
         '-sns',
         '-t', threads,
+        '-bs', String(decodeBeam),
+        '-bo', String(decodeBeam),
         '-mc', '0',
         '-tp', '0',
         '-tpi', '0.2',
@@ -694,19 +698,21 @@ async function transcribe(id, body, job) {
 
     const runWhisperPass = async (gpuFlag, enableDtw) => {
       const label = gpuFlag ? 'GPU · CUDA' : 'CPU';
-      const alignTag = enableDtw && dtwPreset ? ' · DTW Sync' : '';
+      const runDtw = enableDtw && speed !== 'fast' && dtwPreset;
+      const alignTag = runDtw ? ' · DTW Sync' : speed === 'fast' ? ' · fast decode' : '';
       const transcriptionLang = wantHinglish ? 'auto' : lang;
       job.message = `Transcribing ${wantHinglish ? 'mixed Hindi/English speech' : lang === 'auto' ? 'speech' : lang.toUpperCase()} (${label}${alignTag}) · ${model.name}`;
-      await run(whisper, buildArgs(gpuFlag, transcriptionLang, enableDtw), { cwd: dir, onOutput, job });
+      await run(whisper, buildArgs(gpuFlag, transcriptionLang, runDtw), { cwd: dir, onOutput, job });
     };
 
     try {
-      await runWhisperPass(useGpu, true);
+      await runWhisperPass(useGpu, speed !== 'fast');
     } catch (firstErr) {
+      if (job.cancelled) throw firstErr;
       if (useGpu) {
         useGpu = false;
         job.message = 'GPU backend error — retrying on CPU';
-        await runWhisperPass(false, true);
+        await runWhisperPass(false, speed !== 'fast');
       } else {
         throw firstErr;
       }
