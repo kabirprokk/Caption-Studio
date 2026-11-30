@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#141418">
   <title>Textcap — Local Subtitle Editor</title>
   <link rel="stylesheet" href="/vendor/sand-dark.css">
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=7">
   <link rel="stylesheet" href="/timeline.css?v=5">
   <script src="/timeline.js?v=3" defer></script>
   <script src="/workflows.js?v=3" defer></script>
-  <script src="/editor-extras.js?v=5" defer></script>
-  <script src="/app.js?v=5" defer></script>
+  <script src="/editor-extras.js?v=6" defer></script>
+  <script src="/app.js?v=7" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -101,6 +101,7 @@
         <div class="job-heading">
           <span class="job-spinner" aria-hidden="true"></span>
           <strong id="jobTitle">Working…</strong>
+          <button id="cancelJob" type="button">Cancel</button>
           <button id="dismissJob" aria-label="Dismiss progress">×</button>
         </div>
         <p id="jobMessage">Preparing…</p>
@@ -323,6 +324,14 @@
             <div class="caption-layer" id="captionLayer">
               <div class="caption-text" id="captionText"></div>
             </div>
+            <div class="caption-quick-edit" id="captionQuickEdit" hidden>
+              <div class="quick-edit-heading"><strong>Quick caption edit</strong><button type="button" id="closeQuickEdit" aria-label="Close quick edit">×</button></div>
+              <input id="quickCaptionText" maxlength="500" aria-label="Caption text">
+              <label>Size <input id="quickCaptionSize" type="range" min="24" max="110" step="1"></label>
+              <label>Color <input id="quickCaptionColor" type="color"></label>
+              <small>Drag the caption on the video to reposition it. Use Customize for advanced styling.</small>
+              <button type="button" class="button quiet compact" id="openDeepCustomize">More in Customize →</button>
+            </div>
             <div class="audio-placeholder hidden" id="audioPlaceholder">
               <span>♫</span>
               <strong>Audio preview</strong>
@@ -398,11 +407,16 @@
     <span class="eyebrow">LOCAL EXPORT</span>
     <h2>Export project</h2>
     <p>Export a captioned video at the source size, HD 1080p, 2K 1440p, or 4K 2160p. Captions are rendered at the selected size for crisp output.</p>
+    <div class="export-section ai-prompt-section">
+      <strong>Ask another AI for a subtitle makeover</strong>
+      <p>Copy a project-aware creative brief, then paste it into your preferred AI assistant.</p>
+      <button class="button quiet full-width" id="copySubtitlePrompt">Copy subtitle design prompt</button>
+    </div>
     <div class="export-section">
       <strong>Burned-in Video (MP4)</strong>
       <label>Quality
         <select id="exportQuality">
-          <option value="high">High quality (CRF 18 · Best sharpness)</option>
+          <option value="high">Very high quality (CRF 16 · Slower, cleaner export)</option>
           <option value="balanced">Balanced (CRF 20 · Faster)</option>
           <option value="fast">Fast draft (CRF 23 · Quickest)</option>
         </select>

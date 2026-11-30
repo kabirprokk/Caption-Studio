@@ -307,8 +307,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 #jobProgress[hidden] { display: none; }
 .job-heading { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-.job-heading button { margin-left: auto; background: none; border: 0; color: #c7bddc; font-size: 18px; line-height: 1; }
-#jobProgress[data-state=running] .job-heading button { display: none; }
+.job-heading button { background: none; border: 0; color: #c7bddc; font-size: 18px; line-height: 1; cursor: pointer; }
+.job-heading #cancelJob { margin-left: auto; padding: 5px 10px; border: 1px solid #756591; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.job-heading #cancelJob:hover:not(:disabled) { color: #fff; border-color: #c19bff; background: #49376a; }
+.job-heading #cancelJob:disabled { opacity: .65; cursor: wait; }
+.job-heading #cancelJob[hidden] { display: none; }
+.job-heading #dismissJob { margin-left: auto; }
+#jobProgress[data-state=running] .job-heading #dismissJob { display: none; }
 #jobProgress p { font-size: 11.5px; color: #cec6df; line-height: 1.45; margin: 8px 0; }
 .job-track { height: 5px; border-radius: 4px; background: #473d5c; overflow: hidden; }
 #jobMeter { height: 100%; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
@@ -351,10 +356,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .track-toolbar select {
   width: 100%;
   height: 32px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  padding: 0 9px;
   font-size: 12px;
 }
 .track-toolbar-btns {
@@ -758,10 +759,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .control-group label strong { color: #f7f6ff; font-weight: 700; font-size: 11px; background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.24); padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
 .control-group select {
   height: 34px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  padding: 0 9px;
   font-size: 12px;
 }
 .control-group input[type=range] { width: 100%; height: 24px; margin: 2px 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; touch-action: pan-y; }
@@ -934,7 +931,37 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   overflow-wrap: anywhere;
   paint-order: stroke fill;
   will-change: opacity, transform, filter;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
 }
+.caption-text:active { cursor: grabbing; }
+.caption-quick-edit {
+  position: absolute;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  width: min(290px, calc(100% - 24px));
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  color: #f3f1fa;
+  background: rgba(22, 21, 29, .96);
+  border: 1px solid #514b67;
+  border-radius: 9px;
+  box-shadow: 0 12px 32px #0009;
+  backdrop-filter: blur(14px);
+}
+.caption-quick-edit[hidden] { display: none; }
+.quick-edit-heading { display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+.quick-edit-heading button { color:#bbb6c9; border:0; background:transparent; font-size:20px; cursor:pointer; }
+.caption-quick-edit > input { width:100%; height:34px; color:#fff; background:#111116; border:1px solid #403c4d; border-radius:5px; padding:0 8px; }
+.caption-quick-edit label { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:11px; color:#c5c1d0; }
+.caption-quick-edit label input[type="range"] { width:62%; }
+.caption-quick-edit label input[type="color"] { width:38px; height:28px; border:0; padding:0; background:transparent; }
+.caption-quick-edit small { color:#aaa6b6; font-size:10px; line-height:1.45; }
+.caption-quick-edit .button { justify-self:start; }
+.ai-prompt-section > p { margin:0 0 9px; color:var(--muted); font-size:11px; line-height:1.45; }
 .caption-word-pill {
   display: inline-block;
   padding: 1px 8px;
@@ -1080,11 +1107,48 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .modal select {
   height: 36px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  padding: 0 10px;
 }
+/* Unified, clearer dropdown treatment: native menus retain keyboard behavior. */
+.track-toolbar select,
+.control-group select,
+.modal select,
+#templatePage select,
+.ai-layout-controls select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: #f4f2fb;
+  background-color: #1b1a23;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23bcb5d1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  border: 1px solid #464255;
+  border-radius: 8px;
+  padding: 0 34px 0 11px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+  cursor: pointer;
+}
+.track-toolbar select:hover,
+.control-group select:hover,
+.modal select:hover,
+#templatePage select:hover,
+.ai-layout-controls select:hover { background-color: #22202c; border-color: #77708e; }
+.track-toolbar select:focus-visible,
+.control-group select:focus-visible,
+.modal select:focus-visible,
+#templatePage select:focus-visible,
+.ai-layout-controls select:focus-visible {
+  outline: none;
+  border-color: #a688ff;
+  box-shadow: 0 0 0 3px rgba(166,136,255,.2);
+}
+.track-toolbar select option,
+.control-group select option,
+.modal select option,
+#templatePage select option { color: #f4f2fb; background: #1b1a23; }
+.track-toolbar select optgroup,
+.control-group select optgroup,
+.modal select optgroup { color: #a688ff; background: #1b1a23; font-weight: 700; }
 .modal-toggles { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .modal label.check {
   flex-direction: row;

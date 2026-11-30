@@ -282,11 +282,20 @@ function toHinglishCues(cues) {
   return cues.map((cue) => {
     if (Array.isArray(cue.words) && cue.words.length) {
       const words = cue.words.map((w) => ({ ...w, text: formatWord(w.text) }));
-      const text = words
+      let text = words
         .map((w) => w.text)
         .join(' ')
         .replace(/\s+([.,!?;:])/g, '$1')
         .trim();
+      // Some Whisper builds emit segment-level text that is more complete than
+      // their token stream. Convert that too, rather than letting a raw sentence
+      // leak through when individual tokens were incomplete or malformed.
+      if (/[\u0900-\u097f\u0600-\u06ff]/u.test(String(cue.text || ''))) {
+        text = toHinglishWord(cue.text)
+          .replace(/\s+([.,!?;:])/g, '$1')
+          .replace(/(^|[.!?]\s+)([a-z])/gi, (_match, lead, letter) => `${lead}${letter.toUpperCase()}`)
+          .trim();
+      }
       return { ...cue, text, words };
     }
     const parts = String(cue.text || '').split(/(\s+)/);

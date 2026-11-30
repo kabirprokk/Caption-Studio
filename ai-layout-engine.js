@@ -2,6 +2,28 @@
 
 const MOODS = new Set(['auto', 'clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational']);
 const FORMATS = new Set(['portrait', 'landscape', 'square']);
+const layoutIntents = [
+  { layout: 'top-kicker', pattern: /\b(top|upper|headline|header)\b/i },
+  { layout: 'editorial-ribbon', pattern: /\b(lower.?third|ribbon|left.?aligned|side.?lower)\b/i },
+  { layout: 'quote-slice', pattern: /\b(quote|asymmetric|off.?center|editorial)\b/i },
+  { layout: 'quiet-minimal', pattern: /\b(minimal|subtle|understated|quiet|simple)\b/i },
+  { layout: 'micro-caption', pattern: /\b(small|tiny|micro|unobtrusive|discreet)\b/i },
+  { layout: 'vertical-stack', pattern: /\b(vertical|stacked|narrow|tall)\b/i },
+  { layout: 'typewriter-card', pattern: /\b(typewriter|typed|terminal|monospace)\b/i },
+  { layout: 'neon-halo', pattern: /\b(neon|glow|luminous|cyber)\b/i },
+  { layout: 'paper-note', pattern: /\b(paper|note|warm card|cream card)\b/i },
+  { layout: 'cinema-banner', pattern: /\b(banner|subtitle bar|full.?width|cinema strip)\b/i },
+  { layout: 'highlight-pill', pattern: /\b(pill|rounded highlight|word pill)\b/i },
+  { layout: 'word-punch', pattern: /\b(word.?by.?word|one word|punchy|kinetic)\b/i },
+  { layout: 'highlight-slab', pattern: /\b(slab|block|bold card|color block)\b/i },
+  { layout: 'cinema-title', pattern: /\b(serif|elegant|luxury|cinematic title)\b/i },
+  { layout: 'broadcast-strip', pattern: /\b(broadcast|news|ticker)\b/i },
+  { layout: 'side-label', pattern: /\b(side label|label|left side)\b/i },
+  { layout: 'script-note', pattern: /\b(script|handwritten|personal)\b/i },
+  { layout: 'soft-focus', pattern: /\b(soft.?focus|dreamy|gentle)\b/i },
+  { layout: 'impact-outline', pattern: /\b(impact|outline|double stroke)\b/i },
+  { layout: 'split-accent', pattern: /\b(split|two.?line|two line)\b/i },
+];
 
 const palettes = {
   clean: { ink: '#FFFFFF', accent: '#70DCC4', paper: '#171A20', card: '#E8EEF6', glow: '#70DCC4', outline: '#101218' },
@@ -149,6 +171,18 @@ function inferMood(brief, requested) {
   return 'clean';
 }
 
+function intentScore(layoutId, brief) {
+  let score = 0;
+  for (const intent of layoutIntents) {
+    if (intent.layout === layoutId && intent.pattern.test(brief)) score += 3;
+  }
+  if (layoutId === 'top-kicker' && /\b(top|upper)\b/i.test(brief)) score += 3;
+  if (layoutId === 'editorial-ribbon' && /\blower.?third\b/i.test(brief)) score += 3;
+  if (/\b(face|faces|don't cover|do not cover|keep clear|safe area)\b/i.test(brief) &&
+      ['top-kicker', 'micro-caption', 'quiet-minimal', 'side-label'].includes(layoutId)) score += 1;
+  return score;
+}
+
 function generateLayouts(input = {}) {
   const brief = String(input.brief || input.b || '').trim().slice(0, 240);
   const mood = inferMood(brief, String(input.mood || input.m || 'auto').toLowerCase());
@@ -160,8 +194,14 @@ function generateLayouts(input = {}) {
   const seed = hashSeed(`${mood}|${format}|${brief}|${seedHint}`);
   const palette = palettes[mood] || palettes.clean;
   const ranked = layouts
-    .map((layout, index) => ({ layout, index, score: hashSeed(`${seed}:${layout.id}`) }))
+    .map((layout, index) => ({
+      layout,
+      index,
+      intent: intentScore(layout.id, brief),
+      score: hashSeed(`${seed}:${layout.id}`),
+    }))
     .sort((a, b) => {
+      if (a.intent !== b.intent) return b.intent - a.intent;
       const af = a.layout.fit.includes(mood) ? 0 : 1;
       const bf = b.layout.fit.includes(mood) ? 0 : 1;
       return af - bf || a.score - b.score;
@@ -213,4 +253,4 @@ function resolveLayout(input = {}) {
   return result.designs.find((design) => design.id === id) || null;
 }
 
-module.exports = { generateLayouts, resolveLayout, layoutSignature, MOODS, FORMATS };
+module.exports = { generateLayouts, resolveLayout, layoutSignature, intentScore, MOODS, FORMATS };

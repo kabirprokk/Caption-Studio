@@ -13,6 +13,8 @@ const app = {
   activeCue: null,
   lastCue: null,
   jobTimer: null,
+  jobId: null,
+  jobKind: null,
   loadedFonts: new Set(),
 };
 let presetHoverTimer = null;
@@ -873,6 +875,7 @@ function showJob(state, title, message, progress = null) {
   $('jobMeter').style.width = hasPct ? `${Math.min(100, Math.max(0, progress))}%` : '35%';
   $('jobPercent').textContent = hasPct ? `${Math.round(progress)}%` : '';
   panel.classList.toggle('indeterminate', state === 'running' && !hasPct);
+  $('cancelJob').hidden = !(state === 'running' && app.jobKind === 'transcribe');
   for (const id of ['startTranscribe', 'transcribeButton', 'panelGenerate', 'startExportVideo']) {
     if ($(id)) $(id).disabled = state === 'running';
   }
@@ -892,14 +895,17 @@ function updateHardwareBadge() {
   }
 }
 
-async function pollJob(id, onDone) {
+async function pollJob(id, onDone, kind = 'transcribe') {
   clearTimeout(app.jobTimer);
+  app.jobId = id;
+  app.jobKind = kind;
   const started = Date.now();
   localStorage.setItem('textcapJob', JSON.stringify({ id, projectId: app.project.id }));
 
   const tick = async () => {
     try {
       const j = await api(`/api/jobs/${id}`);
+      if (app.jobId !== id) return;
       const title =
         j.kind === 'render'
           ? j.status === 'running'
@@ -909,6 +915,8 @@ async function pollJob(id, onDone) {
               : 'Export failed'
           : j.status === 'running'
             ? 'Transcribing & aligning'
+            : j.status === 'cancelled'
+              ? 'Auto subtitles cancelled'
             : j.status === 'done'
               ? 'Subtitles ready'
               : 'Transcription failed';
@@ -925,10 +933,14 @@ async function pollJob(id, onDone) {
       updateHardwareBadge();
       if (j.status === 'error') {
         notify(j.error || 'Job failed', true);
-      } else {
+      } else if (j.status === 'done') {
         await onDone(j);
         notify(j.message);
+      } else if (j.status === 'cancelled') {
+        notify('Auto subtitle generation cancelled.');
       }
+      app.jobId = null;
+      app.jobKind = null;
     } catch (e) {
       showJob('error', 'Job status error', e.message);
       localStorage.removeItem('textcapJob');
@@ -939,13 +951,41 @@ async function pollJob(id, onDone) {
   await tick();
 }
 
+async function cancelAutoSubtitles() {
+  const id = app.jobId;
+  if (!id || app.jobKind !== 'transcribe') return;
+  $('cancelJob').disabled = true;
+  $('cancelJob').textContent = 'Cancelling…';
+  try {
+    await api(`/api/jobs/${id}/cancel`, { method: 'POST' });
+    clearTimeout(app.jobTimer);
+    app.jobId = null;
+    app.jobKind = null;
+    localStorage.removeItem('textcapJob');
+    updateHardwareBadge();
+    showJob('cancelled', 'Auto subtitles cancelled', 'The transcription process was stopped.');
+    notify('Auto subtitle generation cancelled.');
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    $('cancelJob').disabled = false;
+    $('cancelJob').textContent = 'Cancel';
+  }
+}
+
 function setupLanguages() {
-  $('languageSelect').innerHTML = languageCodes
-    .map(
-      (code) =>
-        `<option value="${code}">${code === 'auto' ? 'Detect automatically' : `${esc(displayNames.of(code) || code)} (${code})`}</option>`
-    )
-    .join('');
+  const select = $('languageSelect');
+  const nativeCodes = languageCodes.filter((code) => code !== 'auto');
+  select.innerHTML =
+    '<option value="auto">✨ Detect automatically</option>' +
+    '<option value="hinglish">🇮🇳 Hinglish · Roman script</option>' +
+    '<optgroup label="Indian languages">' +
+    nativeCodes.filter((code) => ['as','bn','gu','hi','kn','ml','mr','ne','pa','sa','sd','ta','te','ur'].includes(code))
+      .map((code) => `<option value="${code}">${esc(displayNames.of(code) || code)} (${code})</option>`).join('') +
+    '</optgroup><optgroup label="Other languages">' +
+    nativeCodes.filter((code) => !['as','bn','gu','hi','kn','ml','mr','ne','pa','sa','sd','ta','te','ur'].includes(code))
+      .map((code) => `<option value="${code}">${esc(displayNames.of(code) || code)} (${code})</option>`).join('') +
+    '</optgroup>';
 }
 
 function updateTranscribeHint() {
@@ -964,7 +1004,12 @@ function updateTranscribeHint() {
   const accel = c.gpuReady
     ? `${c.gpuName} (CUDA + DTW Acoustic Word Alignment).`
     : `CPU (${c.cpuThreads} threads + DTW Acoustic Word Alignment).`;
-  $('transcribeHint').textContent = `${accel} Select Hindi or Urdu explicitly for strict Devanagari/Urdu script output.`;
+  const accuracyTip = /large-v3/.test(model)
+    ? 'Review names and technical words; even the largest local model can mishear unclear audio.'
+    : 'For best wording accuracy, choose a Large-v3 model; Turbo prioritizes speed. Review names and technical words.';
+  $('transcribeHint').textContent = $('languageSelect').value === 'hinglish'
+    ? `${accel} Hinglish detects Hindi speech, converts every caption to Roman script, and keeps word timing. ${accuracyTip}`
+    : `${accel} Choose Hinglish for Roman-script Hindi, or Hindi/Urdu for native-script captions. ${accuracyTip}`;
 }
 
 function setupModels() {
@@ -1196,7 +1241,7 @@ function bind() {
       app.project = await api(`/api/projects/${app.project.id}/import`, {
         method: 'POST',
         ...json({ text: await file.text(), label: file.name.replace(/\.(srt|vtt)$/i, ''), language: 'und' }),
-      });
+      }, 'transcribe');
       renderTracks();
       drawCaption(true);
       notify('Subtitles imported');
@@ -1219,10 +1264,12 @@ function bind() {
   };
   $('modelSelect').onchange = updateTranscribeHint;
   $('translateEnglish').onchange = updateTranscribeHint;
+  $('languageSelect').onchange = updateTranscribeHint;
   $('cancelTranscribe').onclick = () => $('transcribeDialog').close();
   $('startTranscribe').onclick = async () => {
     if (!app.config.models.length) return notify('Install a local Whisper model via setup.ps1 first.', true);
     $('transcribeDialog').close();
+    app.jobKind = 'transcribe';
     const chosenLength = $('phraseLengthSelect').value;
     document.querySelectorAll('[data-regroup]').forEach((b) => b.classList.toggle('active', b.dataset.regroup === chosenLength));
     showJob('running', 'Transcribing & aligning', 'Preparing audio on this computer…', 2);
@@ -1242,7 +1289,7 @@ function bind() {
       pollJob(j.id, async () => {
         await loadProject(projectId);
         setPanel('edit');
-      });
+      }, 'transcribe');
     } catch (e) {
       showJob('error', 'Transcription failed', e.message);
       notify(e.message, true);
@@ -1253,6 +1300,7 @@ function bind() {
   $('startExportVideo').onclick = async () => {
     if (!activeTrack()?.cues.length) return notify('Add subtitles before exporting.', true);
     $('exportDialog').close();
+    app.jobKind = 'render';
     showJob('running', 'Exporting MP4 video', 'Preparing FFmpeg render…', 2);
     try {
       await flushSave();
@@ -1274,7 +1322,7 @@ function bind() {
         a.href = done.output.url;
         a.download = done.output.file;
         a.click();
-      });
+      }, 'render');
     } catch (e) {
       showJob('error', 'Export failed', e.message);
       notify(e.message, true);
@@ -1284,6 +1332,7 @@ function bind() {
   $('dismissJob').onclick = () => {
     $('jobProgress').hidden = true;
   };
+  $('cancelJob').onclick = cancelAutoSubtitles;
 
   document.querySelectorAll('[data-panel]').forEach((b) => {
     b.onclick = () => setPanel(b.dataset.panel);

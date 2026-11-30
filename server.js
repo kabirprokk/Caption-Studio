@@ -298,6 +298,11 @@ async function readJson(req, limit = 10_000_000) {
 function run(cmd, args, options = {}) {
   return new Promise((resolve, reject) => {
     const proc = spawn(cmd, args, { windowsHide: true, ...options });
+    if (options.job) {
+      options.job.processes ||= new Set();
+      options.job.processes.add(proc);
+      if (options.job.cancelled) proc.kill();
+    }
     let out = '';
     let err = '';
     proc.stdout?.on('data', (b) => {
@@ -312,6 +317,11 @@ function run(cmd, args, options = {}) {
     });
     proc.on('error', reject);
     proc.on('close', (code) => {
+      options.job?.processes?.delete(proc);
+      if (options.job?.cancelled) {
+        reject(new Error('Job cancelled'));
+        return;
+      }
       if (code === 0) resolve({ out, err });
       else reject(new Error((err || out).slice(-1800) || `${path.basename(cmd)} exited ${code}`));
     });
@@ -348,7 +358,7 @@ function pickModel(name) {
 }
 
 // Fast FFmpeg silence detector (~80ms) to snap front/back word boundaries out of silent regions
-async function detectSilences(wavFile, duration) {
+async function detectSilences(wavFile, duration, job) {
   try {
     const { err } = await run(ffmpeg, [
       '-hide_banner',
@@ -356,7 +366,7 @@ async function detectSilences(wavFile, duration) {
       '-af', 'silencedetect=noise=-34dB:d=0.18',
       '-f', 'null',
       '-',
-    ]);
+    ], { job });
     const silences = [];
     let currentStart = null;
     for (const line of err.split(/\r?\n/)) {
@@ -570,6 +580,8 @@ function newJob(kind, id) {
     output: null,
     error: null,
     started: Date.now(),
+    processes: new Set(),
+    cancelled: false,
   };
   jobs.set(job.id, job);
   return job;
@@ -589,10 +601,11 @@ async function transcribe(id, body, job) {
     await run(ffmpeg, [
       '-y', '-i', path.join(dir, state.source),
       '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav,
-    ]);
+    ], { job });
+    if (job.cancelled) return;
     job.progress = 12;
 
-    const silencesPromise = detectSilences(wav, state.media.duration);
+    const silencesPromise = detectSilences(wav, state.media.duration, job);
 
     const prefix = path.join(dir, 'transcription');
     const rawLang = String(body.language || 'auto').trim().toLowerCase();
@@ -677,7 +690,7 @@ async function transcribe(id, body, job) {
       const label = gpuFlag ? 'GPU · CUDA' : 'CPU';
       const alignTag = enableDtw && dtwPreset ? ' · DTW Sync' : '';
       job.message = `Transcribing ${lang === 'auto' ? 'speech' : lang.toUpperCase()} (${label}${alignTag}) · ${model.name}`;
-      await run(whisper, buildArgs(gpuFlag, lang, enableDtw), { cwd: dir, onOutput });
+        await run(whisper, buildArgs(gpuFlag, lang, enableDtw), { cwd: dir, onOutput, job });
     };
 
     try {
@@ -696,11 +709,13 @@ async function transcribe(id, body, job) {
       fsp.readFile(`${prefix}.json`, 'utf8').then(JSON.parse),
       silencesPromise,
     ]);
+    if (job.cancelled) return;
 
-    const cues = parseWhisper(parsed, silences, phraseMode, state.media.duration || Infinity);
+    let cues = parseWhisper(parsed, silences, phraseMode, state.media.duration || Infinity);
     if (!cues.length) {
       throw new Error('No speech was detected in this media file.');
     }
+    if (wantHinglish) cues = toHinglishCues(cues);
 
     const detected = /^[a-z]{2,3}$/i.test(parsed.result?.language || '')
       ? parsed.result.language.toLowerCase()
@@ -708,9 +723,11 @@ async function transcribe(id, body, job) {
     const isTurboTranslate = body.translateEnglish && /turbo/i.test(model.name);
     const track = {
       id: crypto.randomUUID(),
-      language: body.translateEnglish ? 'en' : detected,
+      language: body.translateEnglish ? 'en' : wantHinglish ? 'hinglish' : detected,
       label: body.translateEnglish
         ? 'English translation'
+        : wantHinglish
+          ? 'Hinglish (Roman script)'
         : detected === 'auto'
           ? 'Original language'
           : detected.toUpperCase(),
@@ -729,6 +746,8 @@ async function transcribe(id, body, job) {
         ? 'Whisper Turbo models are optimized for transcription; for speech-to-English translation, medium-q5_0 or large-v3-q5_0 is recommended.'
         : null;
 
+    if (job.cancelled) return;
+    job.committing = true;
     state.tracks.push(track);
     state.activeTrackId = track.id;
     state.updated = Date.now();
@@ -751,6 +770,7 @@ async function transcribe(id, body, job) {
       scriptWarning: track.scriptWarning,
     };
   } catch (error) {
+    if (job.cancelled) return;
     job.status = 'error';
     job.error = error.message;
     job.message = 'Transcription failed';
@@ -773,13 +793,13 @@ function buildRenderArgs({ state, source, outputPath, quality, useNvenc, targetW
         '-c:v', 'h264_nvenc',
         '-preset', isFast ? 'p2' : isBalanced ? 'p4' : 'p6',
         '-rc', 'vbr',
-        '-cq', isFast ? '24' : isBalanced ? '21' : '18',
+         '-cq', isFast ? '24' : isBalanced ? '21' : '17',
         '-b:v', '0',
       ]
     : [
         '-c:v', 'libx264',
         '-preset', isFast ? 'veryfast' : isBalanced ? 'fast' : 'medium',
-        '-crf', isFast ? '23' : isBalanced ? '20' : '18',
+         '-crf', isFast ? '23' : isBalanced ? '20' : '16',
       ];
 
   const w = targetW || state.media.width || 1920;
@@ -1273,10 +1293,26 @@ async function handle(req, res) {
       }
     }
 
-    const jobMatch = p.match(/^\/api\/jobs\/([0-9a-f-]{36})$/i);
-    if (jobMatch && req.method === 'GET') {
+    const jobMatch = p.match(/^\/api\/jobs\/([0-9a-f-]{36})(\/cancel)?$/i);
+    if (jobMatch && req.method === 'POST' && jobMatch[2] === '/cancel') {
       const job = jobs.get(jobMatch[1]);
-      return job ? reply(res, 200, job) : fail(res, 404, 'Job not found');
+      if (!job) return fail(res, 404, 'Job not found');
+      if (job.kind !== 'transcribe') return fail(res, 409, 'Only auto-subtitle jobs can be cancelled here.');
+      if (job.status !== 'running') return fail(res, 409, 'This job has already finished.');
+      if (job.committing) return fail(res, 409, 'Subtitles are being saved and can no longer be cancelled.');
+      job.cancelled = true;
+      job.status = 'cancelled';
+      job.message = 'Auto subtitles cancelled';
+      for (const proc of job.processes || []) {
+        try { proc.kill(); } catch {}
+      }
+      return reply(res, 200, { id: job.id, status: job.status, message: job.message });
+    }
+    if (jobMatch && req.method === 'GET' && !jobMatch[2]) {
+      const job = jobs.get(jobMatch[1]);
+      if (!job) return fail(res, 404, 'Job not found');
+      const { processes, ...publicJob } = job;
+      return reply(res, 200, publicJob);
     }
 
     if (req.method === 'GET') {

@@ -10,6 +10,7 @@ const ffprobe = require('ffprobe-static').path;
 const { presets } = require('./presets');
 const subtitles = require('./subtitles');
 const { generateLayouts, resolveLayout, layoutSignature } = require('./ai-layout-engine');
+const { toHinglishCues } = require('./hinglish');
 const { bounds, split, layoutLanes } = require('./public/timeline');
 
 function runCmd(cmd, args, options = {}) {
@@ -25,6 +26,23 @@ function runCmd(cmd, args, options = {}) {
 }
 
 async function runUnitTests() {
+  const romanized = toHinglishCues([{ start: 0, end: 1, text: 'नमस्ते दोस्तों' }]);
+  assert.match(romanized[0].text, /Namaste/i, 'Hinglish captions should be romanized');
+  const sentenceCues = toHinglishCues([{
+    start: 0,
+    end: 2,
+    text: 'नमस्ते दोस्तों, आज हम इस वीडियो में बात करेंगे।',
+    words: [
+      { text: 'नमस्ते', start: 0, end: 0.4 },
+      { text: 'दोस्तों,', start: 0.4, end: 0.8 },
+      { text: 'आज', start: 0.8, end: 1.1 },
+      { text: 'हम', start: 1.1, end: 1.3 },
+      { text: 'वीडियो', start: 1.3, end: 1.7 },
+    ],
+  }]);
+  assert.equal(sentenceCues[0].text, 'Namaste doston, aaj hum is video mein baat karenge.');
+  assert.doesNotMatch(sentenceCues[0].text, /[\u0900-\u097f\u0600-\u06ff]/u, 'No Indic-script words should leak into a Hinglish cue');
+  assert.equal(sentenceCues[0].words.length, 5, 'Word timing should survive cue-level script conversion');
   // 1. Curated studio templates
   assert.equal(presets.length, 14, 'Expected 14 visually distinct caption compositions');
   assert.equal(new Set(presets.map((p) => layoutSignature(p.style))).size, presets.length, 'Every visible template must use a unique composition');
@@ -50,6 +68,8 @@ async function runUnitTests() {
   assert.equal(new Set(generated.designs.map((d) => layoutSignature(d.style))).size, 4, 'AI directions should use visually distinct compositions');
   const resolved = resolveLayout({ ...brief, id: generated.designs[0].id });
   assert.deepEqual(resolved.style, generated.designs[0].style, 'AI layout choice should resolve to the same style');
+  assert.equal(generateLayouts({ b: 'minimal clean captions near the top', n: 4 }).designs[0].layout, 'top-kicker', 'Layout engine should honor explicit placement intent');
+  assert.equal(generateLayouts({ b: 'cinematic lower third ribbon', n: 4 }).designs[0].layout, 'editorial-ribbon', 'Layout engine should honor explicit composition intent');
   for (const mood of ['clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational']) {
     assert.equal(generateLayouts({ m: mood, f: 'landscape', n: 4 }).designs.length, 4, `Expected four layouts for ${mood}`);
   }
@@ -123,7 +143,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: AI layout engine, 14 unique compositions, motion renderer, timeline');
+  console.log('PASS [unit]: Hinglish romanization, AI layouts, 14 unique compositions, motion renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {
@@ -181,7 +201,7 @@ async function runIntegrationTests() {
     }
 
     const cfg = await (await fetch(`${base}/api/config`)).json();
-    assert.ok(cfg.presets.length >= 24, `Expected >=24 presets, got ${cfg.presets.length}`);
+    assert.equal(cfg.presets.length, 14, `Expected 14 visually distinct presets, got ${cfg.presets.length}`);
     assert.equal(cfg.dtwReady, true);
     console.log(`PASS [config]: ${cfg.presets.length} curated templates · DTW Sync ready · GPU=${cfg.gpuName}`);
 

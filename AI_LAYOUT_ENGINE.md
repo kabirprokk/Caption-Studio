@@ -52,8 +52,12 @@ asymmetric quote, script note, highlight slab, micro caption, side label, and
 soft focus. Before returning options, it removes candidates that share the same
 visible geometry (placement, alignment, background shape, and line width) even
 when their font, color, or animation differs. Mood and aspect ratio affect the
-palette and defaults; each result keeps an editable, renderer-safe style. Seeded
-selection is reproducible, and the generator has no external dependencies.
+palette and defaults; each result keeps an editable, renderer-safe style. Short
+prompts can request a concrete composition (for example, “minimal near the
+top”, “cinematic lower third ribbon”, “typewriter card”, or “vertical stack”).
+These intent cues rank matching recipes before mood and seeded variation.
+Selection is reproducible, and the generator has no external dependencies or
+model inference.
 
 ## Design references
 

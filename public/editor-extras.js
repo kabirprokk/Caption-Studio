@@ -231,8 +231,52 @@ function setupEditorExtras() {
   };
 
   $('videoShell').onclick = (e) => {
+    if (e.target.closest('#captionQuickEdit')) return;
+    if (e.target.id === 'captionText') {
+      e.stopPropagation();
+      openCaptionQuickEdit();
+      return;
+    }
     if (e.button === 0) $('playButton').click();
   };
+  $('captionText').onpointerdown = (e) => {
+    if (!app.project || app.templateMode || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const shell = $('videoShell');
+    const rect = shell.getBoundingClientRect();
+    const start = Number(app.project.style.position) || 80;
+    const move = (event) => {
+      app.project.style.position = Math.max(5, Math.min(95, start + ((event.clientY - e.clientY) / rect.height) * 100));
+      updateStyleControls();
+      drawCaption();
+      scheduleSave();
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  };
+  $('closeQuickEdit').onclick = () => { $('captionQuickEdit').hidden = true; };
+  $('quickCaptionText').oninput = (e) => {
+    const cue = getQuickEditCue();
+    if (!cue) return;
+    syncWordsAfterTextEdit(cue, e.target.value);
+    drawCaption(true);
+    renderCues();
+    scheduleSave();
+  };
+  $('quickCaptionSize').oninput = (e) => changeStyle('fontSize', Number(e.target.value));
+  $('quickCaptionColor').oninput = (e) => changeStyle('color', e.target.value);
+  $('openDeepCustomize').onclick = () => {
+    $('captionQuickEdit').hidden = true;
+    $('railCustomize').click();
+  };
+  $('copySubtitlePrompt').onclick = copySubtitleDesignPrompt;
   $('videoShell').oncontextmenu = (e) =>
     openMenu(e, [
       [$('video').paused ? 'Play' : 'Pause', () => $('playButton').click()],
@@ -261,4 +305,54 @@ function setupEditorExtras() {
   }).observe($('templateCanvas'));
 
   applyRoute();
+}
+
+function getQuickEditCue() {
+  const track = activeTrack();
+  return track?.cues.find((cue) => cue.id === app.activeCue) ||
+    track?.cues.find((cue) => $('video').currentTime >= cue.start && $('video').currentTime < cue.end) ||
+    null;
+}
+
+function openCaptionQuickEdit() {
+  const cue = getQuickEditCue();
+  if (!cue) return notify('Pause on a caption to edit it.');
+  app.activeCue = cue.id;
+  $('quickCaptionText').value = cue.text;
+  $('quickCaptionSize').value = app.project.style.fontSize;
+  $('quickCaptionColor').value = app.project.style.color || '#ffffff';
+  $('captionQuickEdit').hidden = false;
+  $('quickCaptionText').focus();
+}
+
+async function copySubtitleDesignPrompt() {
+  const cue = getQuickEditCue();
+  const style = app.project?.style || app.config.defaultStyle || {};
+  const project = app.project || {};
+  const sample = cue?.text || activeTrack()?.cues.slice(0, 3).map((item) => item.text).join(' / ') || 'Add a representative subtitle line';
+  const dimensions = project.media ? `${project.media.width}×${project.media.height}` : 'adapt to the source video';
+  const prompt = [
+    'Act as a world-class motion designer and subtitle readability specialist.',
+    'Create a distinctive, production-ready subtitle visual direction for my video—not a generic social-caption clone.',
+    `Video context: ${dimensions}; sample dialogue: “${sample.slice(0, 240)}”.`,
+    `Current style starting point: ${style.font || 'sans serif'} ${style.fontSize || 58}px, ${style.color || 'white'} text, ${style.align || 'center'} aligned, at ${style.position || 80}% vertical position.`,
+    'First infer the emotional tone and viewing context from the dialogue. Then propose 3 genuinely different compositions (different placement, line architecture, and background treatment—not just recolors).',
+    'For each, specify: typography and available fallback, max characters per line, safe-area placement, text/accent/background colors with contrast rationale, word emphasis, and restrained entrance/exit motion.',
+    'Keep every line readable over busy footage, avoid covering faces, respect mobile safe areas, preserve punctuation and exact wording, and avoid excessive bouncing/glow.',
+    'Recommend one direction and give a concise implementation spec with concrete values. Do not invent or rewrite dialogue.',
+  ].join('\n');
+  try {
+    await navigator.clipboard.writeText(prompt);
+    notify('Subtitle design prompt copied. Paste it into your preferred AI.');
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = prompt;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+    notify('Subtitle design prompt copied. Paste it into your preferred AI.');
+  }
 }
