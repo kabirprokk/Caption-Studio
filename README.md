@@ -6,6 +6,7 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 
 - **Flagship On-Device AI**: Defaults to **Whisper Large-v3-Turbo (Q5_0)** — ~8–10× faster than `large-v3` with near-`large-v3` accuracy across 99+ languages.
 - **Three transcription speed profiles**: Fastest uses beam-1 decoding and skips DTW for quicker drafts; Balanced and Best accuracy restore tighter alignment and more careful decoding.
+- **Hinglish means Hinglish**: Mixed Hindi/English speech is transcribed without English translation; Hindi/Urdu-script runs are romanized while spoken English stays English. Common English loanwords recognized in Devanagari are normalized to familiar English spellings.
 - **NVIDIA CUDA + Flash Attention + Silero VAD v6**: Automatically accelerates transcription on NVIDIA GPUs (with automatic CPU fallback) and skips silence with Silero VAD to eliminate hallucinations and speed up long recordings.
 - **Hardware-Accelerated MP4 Export**: Burns styled ASS/libass captions with **NVIDIA NVENC (`h264_nvenc`)** when available, falling back automatically to `libx264`.
 - **14 distinct layout templates**: The gallery removes cards that only change font, color, or animation. The AI engine still offers 20 compositional recipes and filters each generated batch for unique geometry.

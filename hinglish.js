@@ -1,4 +1,5 @@
-// High-accuracy Hindi (Devanagari / Urdu) -> Natural Creator Hinglish Romanizer
+// Hinglish policy: preserve Latin/English exactly; romanize only Hindi/Urdu
+// script; never translate, paraphrase, or "correct" the speaker's wording.
 
 const WORD_DICT = {
   // Pronouns & particles
@@ -82,6 +83,15 @@ const WORD_DICT = {
   'मुंबई': 'Mumbai', 'दिल्ली': 'Delhi', 'इंडिया': 'India', 'भारत': 'Bharat',
   'हेयर': 'hair', 'विग': 'wig', 'विग्स': 'wigs', 'कीमो': 'chemo', 'कीमोथेरेपी': 'chemotherapy',
   'ह्यूमन': 'human', 'लॉस': 'loss', 'क्वालिटी': 'quality', 'नैचुरल': 'natural',
+  'टेंशन': 'tension', 'टेन्शन': 'tension', 'मीटिंग': 'meeting', 'मिटिंग': 'meeting',
+  'लंच': 'lunch', 'ब्रेकफास्ट': 'breakfast', 'डिनर': 'dinner', 'कॉफी': 'coffee',
+  'कन्फ्यूज': 'confuse', 'कन्फ्यूज्ड': 'confused', 'कन्फ्यूजन': 'confusion',
+  'फील': 'feel', 'कॉल': 'call', 'मैसेज': 'message', 'अपडेट': 'update',
+  'डाउनलोड': 'download', 'अपलोड': 'upload', 'ट्राय': 'try', 'यूज': 'use',
+  'स्टार्ट': 'start', 'स्टॉप': 'stop', 'वर्क': 'work', 'ऑफिस': 'office',
+  'प्रोजेक्ट': 'project', 'कंटेंट': 'content', 'क्रिएटर': 'creator',
+  'एडिट': 'edit', 'एडिटिंग': 'editing', 'कैमरा': 'camera', 'ऑडियो': 'audio',
+  'कंप्यूटर': 'computer', 'लैपटॉप': 'laptop', 'इंटरनेट': 'internet',
 };
 
 const VOWELS = {
