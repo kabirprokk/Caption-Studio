@@ -87,7 +87,28 @@ if (-not (Test-Path -LiteralPath $modelFile) -or (Get-Item -LiteralPath $modelFi
   }
 }
 
+# Optional: enable text-behind-subject export if Python is available
+$py = Get-Command python -ErrorAction SilentlyContinue
+if ($py) {
+  Write-Host 'Checking text-behind dependencies (rembg, opencv)...'
+  & $py.Source -c 'import rembg, cv2' 2>$null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'Installing rembg + opencv-python (optional, for text-behind export)...'
+    & $py.Source -m pip install --quiet --disable-pip-version-check rembg opencv-python 2>$null
+    if ($LASTEXITCODE -eq 0) { Write-Host 'rembg ready — text-behind export enabled.' }
+    else { Write-Host 'rembg install skipped. Text-behind export stays disabled.' }
+  } else {
+    Write-Host 'rembg ready — text-behind export enabled.'
+  }
+} else {
+  Write-Host 'Python not found. Text-behind export disabled (optional). Install Python 3 to enable.'
+}
+
 Write-Host ""
 Write-Host "Setup complete ($desiredBackend · model: $Model · Silero VAD enabled)."
-Write-Host "Start with: npm start"
+Write-Host "Start with: npm start   (or double-click start.bat)"
 Write-Host "Then open:  http://127.0.0.1:4177"
+Write-Host ""
+Write-Host "Optional — Text-behind-subject export needs Python 3 + rembg:"
+Write-Host "  pip install rembg opencv-python numpy"
+Write-Host "The export dialog will enable the feature automatically once installed."
