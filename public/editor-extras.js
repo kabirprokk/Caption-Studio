@@ -204,7 +204,8 @@ function setupEditorExtras() {
       $('editor').style.setProperty('--timeline-height', `${next}px`);
       fitVideo();
     };
-    const stop = () => {
+    const stop = (event) => {
+      if (event?.type === 'pointercancel') captionWasDragged = false;
       resizer.removeEventListener('pointermove', move);
       resizer.removeEventListener('pointerup', stop);
       resizer.removeEventListener('pointercancel', stop);
@@ -249,32 +250,64 @@ function setupEditorExtras() {
     if (e.target.closest('#captionQuickEdit')) return;
     if (e.target.id === 'captionText') {
       e.stopPropagation();
+      if (captionWasDragged) {
+        captionWasDragged = false;
+        return;
+      }
       openCaptionQuickEdit();
       return;
     }
     if (e.button === 0) $('playButton').click();
   };
+  let captionWasDragged = false;
   $('captionText').onpointerdown = (e) => {
-    if (!app.project || app.templateMode || e.button !== 0) return;
+    if (!app.project || app.templateMode || e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     e.stopPropagation();
+    const caption = e.currentTarget;
     const shell = $('videoShell');
     const rect = shell.getBoundingClientRect();
-    const start = Number(app.project.style.position) || 80;
+    if (!rect.width || !rect.height) return;
+    const startX = Number(app.project.style.horizontalPosition ?? 50);
+    const startY = Number(app.project.style.position ?? 80);
+    const startPointerX = e.clientX;
+    const startPointerY = e.clientY;
+    let moved = false;
     const move = (event) => {
-      app.project.style.position = Math.max(5, Math.min(95, start + ((event.clientY - e.clientY) / rect.height) * 100));
+      const dx = event.clientX - startPointerX;
+      const dy = event.clientY - startPointerY;
+      if (!moved && Math.hypot(dx, dy) < 2) return;
+      moved = true;
+      captionWasDragged = true;
+      const width = caption.offsetWidth;
+      const height = caption.offsetHeight;
+      const align = app.project.style.align || 'center';
+      const minX = align === 'left' ? 2 : align === 'right' ? (width / rect.width) * 100 : (width / (2 * rect.width)) * 100;
+      const maxX = align === 'right' ? 98 : align === 'left' ? 98 - (width / rect.width) * 100 : 98 - (width / (2 * rect.width)) * 100;
+      const halfHeight = (height / (2 * rect.height)) * 100;
+      app.project.style.horizontalPosition = Math.max(minX, Math.min(maxX, startX + (dx / rect.width) * 100));
+      app.project.style.position = Math.max(halfHeight, Math.min(100 - halfHeight, startY + (dy / rect.height) * 100));
       updateStyleControls();
       drawCaption();
       scheduleSave();
     };
     const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
+      try {
+        if (captured && caption.hasPointerCapture(e.pointerId)) caption.releasePointerCapture(e.pointerId);
+      } catch {}
+      dragTarget.removeEventListener('pointermove', move);
+      dragTarget.removeEventListener('pointerup', stop);
+      dragTarget.removeEventListener('pointercancel', stop);
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
+    let captured = false;
+    try {
+      caption.setPointerCapture(e.pointerId);
+      captured = caption.hasPointerCapture(e.pointerId);
+    } catch {}
+    const dragTarget = captured ? caption : window;
+    dragTarget.addEventListener('pointermove', move);
+    dragTarget.addEventListener('pointerup', stop);
+    dragTarget.addEventListener('pointercancel', stop);
   };
   $('closeQuickEdit').onclick = () => { $('captionQuickEdit').hidden = true; };
   $('quickCaptionText').oninput = (e) => {

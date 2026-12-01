@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#141418">
   <title>Textcap — Local Subtitle Editor</title>
   <link rel="stylesheet" href="/vendor/sand-dark.css">
-  <link rel="stylesheet" href="/styles.css?v=7">
+  <link rel="stylesheet" href="/styles.css?v=8">
   <link rel="stylesheet" href="/timeline.css?v=6">
   <script src="/timeline.js?v=3" defer></script>
   <script src="/workflows.js?v=3" defer></script>
-  <script src="/editor-extras.js?v=7" defer></script>
-  <script src="/app.js?v=8" defer></script>
+  <script src="/editor-extras.js?v=8" defer></script>
+  <script src="/app.js?v=9" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -272,8 +272,12 @@
                 <select id="animationSelect"></select>
               </label>
               <label>
+                <span>Horizontal position <strong id="horizontalPositionValue"></strong></span>
+                <input type="range" id="horizontalPosition" min="2" max="98" step="1" aria-label="Horizontal caption position">
+              </label>
+              <label>
                 <span>Vertical position <strong id="positionValue"></strong></span>
-                <input type="range" id="position" min="15" max="94" step="1">
+                <input type="range" id="position" min="4" max="96" step="1" aria-label="Vertical caption position">
               </label>
               <label>
                 <span>Max chars per line <strong id="maxCharsValue"></strong></span>
@@ -329,7 +333,7 @@
               <input id="quickCaptionText" maxlength="500" aria-label="Caption text">
               <label>Size <input id="quickCaptionSize" type="range" min="24" max="110" step="1"></label>
               <label>Color <input id="quickCaptionColor" type="color"></label>
-              <small>Drag the caption on the video to reposition it. Use Customize for advanced styling.</small>
+              <small>Drag the caption anywhere on the video to reposition it. Fine-tune horizontal and vertical placement in Customize.</small>
               <button type="button" class="button quiet compact" id="openDeepCustomize">More in Customize →</button>
             </div>
             <div class="audio-placeholder hidden" id="audioPlaceholder">

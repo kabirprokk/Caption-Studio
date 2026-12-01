@@ -933,6 +933,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   will-change: opacity, transform, filter;
   pointer-events: auto;
   cursor: grab;
+  touch-action: none;
   user-select: none;
 }
 .caption-text:active { cursor: grabbing; }

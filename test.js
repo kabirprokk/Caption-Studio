@@ -104,6 +104,11 @@ async function runUnitTests() {
     { align: 'center', position: 18, horizontalPosition: 50, maxChars: 32 },
     'Semantic compositions should provide functional position and line-width defaults',
   );
+  const placedStyle = subtitles.normalizeStyle({ horizontalPosition: 2, position: 4 });
+  assert.deepEqual(subtitles.posTag(placedStyle, 1920, 1080), { x: 38, y: 43, pos: '{\\pos(38,43)}' }, 'Horizontal and vertical placement should both reach exported subtitle positioning');
+  const clampedPlacement = subtitles.normalizeStyle({ horizontalPosition: -100, position: 200 });
+  assert.equal(clampedPlacement.horizontalPosition, 2);
+  assert.equal(clampedPlacement.position, 96);
   for (const animation of ['glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker']) {
     const ass = subtitles.buildAss(
       [{ id: animation, start: 0, end: 1.2, text: 'A motion sample', words: [] }],

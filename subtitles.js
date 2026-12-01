@@ -172,12 +172,12 @@ function normalizeStyle(raw = {}, availableFonts = []) {
     glowColor: hex(s.glowColor, defaultStyle.glowColor),
     gradient: Array.isArray(s.gradient) && s.gradient.length ? s.gradient.map((c) => hex(c, defaultStyle.color)) : null,
     wordMode,
-    position: clamp(s.position, 15, 94),
+    position: clamp(s.position, 4, 96),
     horizontalPosition: clamp(
       input.horizontalPosition ?? (input.composition ? compositionDefaults[composition]?.horizontalPosition : undefined) ??
         (s.align === 'left' ? 8 : s.align === 'right' ? 92 : 50),
-      4,
-      96
+      2,
+      98
     ),
     composition,
     align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center',
@@ -343,7 +343,7 @@ function groupWordsIntoCues(words, mode = 'short') {
 }
 
 function posTag(style, width, height) {
-  const x = Math.round(width * clamp(style.horizontalPosition ?? (style.align === 'left' ? 8 : style.align === 'right' ? 92 : 50), 4, 96) / 100);
+  const x = Math.round(width * clamp(style.horizontalPosition ?? (style.align === 'left' ? 8 : style.align === 'right' ? 92 : 50), 2, 98) / 100);
   const y = Math.round((height * style.position) / 100);
   return { x, y, pos: `{\\pos(${x},${y})}` };
 }
@@ -617,4 +617,5 @@ module.exports = {
   buildSrt,
   buildVtt,
   parseSrt,
+  posTag,
 };

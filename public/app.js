@@ -443,11 +443,11 @@ function previewFont(name, el = $('captionText')) {
 
 function updateStyleControls() {
   const s = { ...app.config.defaultStyle, ...(app.project?.style || {}) };
-  for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'maxChars']) {
+  for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'horizontalPosition', 'maxChars']) {
     $(key).value = s[key] ?? 0;
     paintRange($(key));
     $(`${key}Value`).textContent =
-      key === 'position' || key === 'boxOpacity'
+      key === 'position' || key === 'horizontalPosition' || key === 'boxOpacity'
         ? `${s[key]}%`
         : key === 'fontSize'
           ? `${s[key]} px`
@@ -469,7 +469,7 @@ function updateStyleControls() {
 }
 
 function bindStyleControls() {
-  for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'maxChars']) {
+  for (const key of ['fontSize', 'spacing', 'outlineWidth', 'shadowDepth', 'boxOpacity', 'glowStrength', 'position', 'horizontalPosition', 'maxChars']) {
     $(key).oninput = (e) => {
       paintRange(e.target);
       changeStyle(key, Number(e.target.value));
