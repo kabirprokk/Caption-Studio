@@ -9,7 +9,7 @@ const ffprobe = require('ffprobe-static').path;
 
 const { presets } = require('./presets');
 const subtitles = require('./subtitles');
-const { generateLayouts, resolveLayout, layoutSignature } = require('./ai-layout-engine');
+const { getStyleContract, validateAiStyle } = require('./ai-style-engine');
 const { toHinglishCues } = require('./hinglish');
 const { resolveTranscriptionMode } = require('./transcription-mode');
 const { bounds, split, layoutLanes } = require('./public/timeline');
@@ -65,36 +65,45 @@ async function runUnitTests() {
   );
   const spokenEnglish = 'Meeting ke baad lunch karte hain. Please send the update.';
   assert.equal(toHinglishCues([{ text: spokenEnglish }])[0].text, spokenEnglish, 'Spoken English wording should be preserved exactly');
-  // 1. Curated studio templates
-  assert.equal(presets.length, 14, 'Expected 14 visually distinct caption compositions');
-  assert.equal(new Set(presets.map((p) => layoutSignature(p.style))).size, presets.length, 'Every visible template must use a unique composition');
-  assert.ok(!presets.some((p) => ['social-neon-marker', 'dynamic-paper-indigo', 'simple-serif', 'ref-shadow', 'ref-smooth-cross', 'ref-motion-blur', 'ref-kinetic-stack'].includes(p.id)), 'Near-identical layout variants should not be separate templates');
-  assert.ok(presets.some((p) => p.id === 'ref-lower-third'));
-  for (const name of ['Cinematic Lower Third', 'Vertical Stack', 'Side Label', 'Editorial Ribbon', 'Top Kicker']) {
-    assert.ok(presets.some((p) => p.name.includes(name)), `Missing distinct composition ${name}`);
+  // The built-in style gallery is intentionally empty; users only see looks
+  // they create or import from another AI.
+  assert.equal(presets.length, 0, 'No bundled caption styles should ship');
+  const contract = getStyleContract();
+  for (const field of ['composition', 'font', 'fontSize', 'color', 'gradient', 'animation', 'animationDuration', 'wordMode', 'horizontalPosition', 'position', 'boxPadding']) {
+    assert.ok(contract.fields[field], `AI style contract is missing advanced field ${field}`);
   }
-  const categories = new Set(presets.map((p) => p.category));
-  for (const cat of ['Social', 'Editorial', 'AI Layouts']) {
-    assert.ok(categories.has(cat), `Missing category ${cat}`);
-  }
-  for (const p of presets) {
-    const norm = subtitles.normalizeStyle(p.style);
-    assert.ok(norm.fontSize >= 18 && norm.fontSize <= 130);
-    assert.ok(subtitles.animations.includes(norm.animation));
-    assert.ok(subtitles.wordModes.includes(norm.wordMode));
-  }
-  const brief = { b: 'luxury skincare', m: 'auto', f: 'portrait', n: 4, k: 'test' };
-  const generated = generateLayouts(brief);
-  assert.equal(generated.mood, 'editorial', 'Expected compact brief classification');
-  assert.equal(generated.designs.length, 4);
-  assert.equal(new Set(generated.designs.map((d) => layoutSignature(d.style))).size, 4, 'AI directions should use visually distinct compositions');
-  const resolved = resolveLayout({ ...brief, id: generated.designs[0].id });
-  assert.deepEqual(resolved.style, generated.designs[0].style, 'AI layout choice should resolve to the same style');
-  assert.equal(generateLayouts({ b: 'minimal clean captions near the top', n: 4 }).designs[0].layout, 'top-kicker', 'Layout engine should honor explicit placement intent');
-  assert.equal(generateLayouts({ b: 'cinematic lower third ribbon', n: 4 }).designs[0].layout, 'editorial-ribbon', 'Layout engine should honor explicit composition intent');
-  for (const mood of ['clean', 'editorial', 'cinematic', 'energetic', 'neon', 'playful', 'retro', 'educational']) {
-    assert.equal(generateLayouts({ m: mood, f: 'landscape', n: 4 }).designs.length, 4, `Expected four layouts for ${mood}`);
-  }
+  assert.ok(contract.enums.animations.length >= 20, 'AI should have a broad supported animation vocabulary');
+  assert.ok(contract.enums.compositions.length >= 6, 'AI should be able to express distinct composition families');
+  const aiStyle = validateAiStyle({
+    name: 'AI Editorial',
+    description: 'Test generated look',
+    style: {
+      composition: 'lower-third',
+      animation: 'glitch',
+      animationDuration: 800,
+      horizontalPosition: 8,
+      fontSize: 200,
+      boxPadding: 24,
+      gradient: ['#000000', '#222222', '#444444', '#666666', '#888888', '#AAAAAA'],
+      madeUpRendererTag: 'unsafe',
+    },
+  });
+  assert.equal(aiStyle.style.composition, 'lower-third');
+  assert.equal(aiStyle.style.align, 'left');
+  assert.equal(aiStyle.style.position, 84);
+  assert.equal(aiStyle.style.fontSize, 130);
+  assert.equal(aiStyle.style.animation, 'glitch');
+  assert.equal(aiStyle.style.animationDuration, 800);
+  assert.equal(aiStyle.style.gradient.length, 5);
+  assert.ok(aiStyle.warnings.length >= 2, 'Validator should explain normalized or ignored AI output');
+  assert.equal(aiStyle.style.horizontalPosition, 8);
+  const styleContract = getStyleContract();
+  assert.ok(!styleContract.fields.boxRadius, 'AI contract should not promise preview-only rounded-card rendering');
+  assert.deepEqual(
+    (({ align, position, horizontalPosition, maxChars }) => ({ align, position, horizontalPosition, maxChars }))(subtitles.normalizeStyle({ composition: 'top-title' })),
+    { align: 'center', position: 18, horizontalPosition: 50, maxChars: 32 },
+    'Semantic compositions should provide functional position and line-width defaults',
+  );
   for (const animation of ['glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker']) {
     const ass = subtitles.buildAss(
       [{ id: animation, start: 0, end: 1.2, text: 'A motion sample', words: [] }],
@@ -165,7 +174,7 @@ async function runUnitTests() {
       }
     }
   }
-  console.log('PASS [unit]: Hinglish romanization, AI layouts, 14 unique compositions, motion renderer, timeline');
+  console.log('PASS [unit]: Hinglish romanization, empty preset gallery, AI style contract/import, motion renderer, timeline');
 }
 
 async function generateSpeechSampleVideo(tmpDir) {
@@ -223,9 +232,27 @@ async function runIntegrationTests() {
     }
 
     const cfg = await (await fetch(`${base}/api/config`)).json();
-    assert.equal(cfg.presets.length, 14, `Expected 14 visually distinct presets, got ${cfg.presets.length}`);
+    assert.ok(cfg.presets.every((preset) => preset.custom), 'No bundled templates should appear in the style gallery');
     assert.equal(cfg.dtwReady, true);
-    console.log(`PASS [config]: ${cfg.presets.length} curated templates · DTW Sync ready · GPU=${cfg.gpuName}`);
+    console.log(`PASS [config]: ${cfg.presets.length} user templates · DTW Sync ready · GPU=${cfg.gpuName}`);
+    const contractResponse = await fetch(`${base}/api/ai/style-contract`);
+    assert.equal(contractResponse.status, 200);
+    const remoteContract = await contractResponse.json();
+    assert.ok(remoteContract.fields.composition && remoteContract.fields.animation && remoteContract.fields.font);
+    const validatedResponse = await fetch(`${base}/api/ai/style/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'AI import test',
+        style: { composition: 'lower-third', animation: 'slide-left', horizontalPosition: 7, fontSize: 250, unknownTag: 'drop' },
+      }),
+    });
+    assert.equal(validatedResponse.status, 200);
+    const validatedStyle = await validatedResponse.json();
+    assert.equal(validatedStyle.style.fontSize, 130);
+    assert.equal(validatedStyle.style.align, 'left');
+    assert.ok(validatedStyle.warnings.length);
+    console.log('PASS [ai-style-contract]: advanced schema + safe AI style validation');
 
     const mp4Path = await generateSpeechSampleVideo(tmpDir);
     const proj = await (

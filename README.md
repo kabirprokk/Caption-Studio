@@ -9,9 +9,9 @@ A private, offline-first multilingual subtitle, timeline, and caption-template e
 - **Hinglish means Hinglish**: Mixed Hindi/English speech is transcribed without English translation; Hindi/Urdu-script runs are romanized while spoken English stays English. Common English loanwords recognized in Devanagari are normalized to familiar English spellings.
 - **NVIDIA CUDA + Flash Attention + Silero VAD v6**: Automatically accelerates transcription on NVIDIA GPUs (with automatic CPU fallback) and skips silence with Silero VAD to eliminate hallucinations and speed up long recordings.
 - **Hardware-Accelerated MP4 Export**: Burns styled ASS/libass captions with **NVIDIA NVENC (`h264_nvenc`)** when available, falling back automatically to `libx264`.
-- **14 distinct layout templates**: The gallery removes cards that only change font, color, or animation. The AI engine still offers 20 compositional recipes and filters each generated batch for unique geometry.
-- **AI Layout Engine**: A fast, deterministic local API gives AI agents four structurally different, editable design directions from a tiny JSON brief. No model, API key, prompt loop, or cloud request is required. See [AI_LAYOUT_ENGINE.md](./AI_LAYOUT_ENGINE.md).
-- **Template Studio**: Preview an AI-generated direction, fine-tune it with live controls, and save it as a reusable template.
+- **No bundled caption styles**: The gallery starts empty. Your own saved looks are kept, and you can import AI-created style JSON.
+- **AI Style Contract**: A local API documents every renderer-safe typography, composition, color, word-emphasis, and animation field; it validates and normalizes another AI's JSON before preview/export. See [AI_LAYOUT_ENGINE.md](./AI_LAYOUT_ENGINE.md).
+- **Template Studio**: Copy a detailed AI design prompt, paste its JSON response, validate and preview it, fine-tune it, then save your style.
 - **Resolution-aware export**: Render captioned video at Original, HD 1080p, 2K 1440p, or 4K 2160p, with captions laid out at the output resolution.
 - **Pro Timeline Editor**: Multi-row collision-free lanes, drag-to-move, edge trimming, word-aware split at playhead, 50-step undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`), zoom (1×–12×), and resizable height.
 

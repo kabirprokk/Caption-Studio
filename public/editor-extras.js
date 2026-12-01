@@ -1,6 +1,5 @@
 function setupEditorExtras() {
   let previousProject = null;
-  let aiDesigns = [];
 
   const page = document.createElement('main');
   page.id = 'templatePage';
@@ -12,17 +11,15 @@ function setupEditorExtras() {
     '</header>' +
     '<div class="template-workspace">' +
     '<section class="template-preview">' +
-    '<span class="home-kicker">LIVE TEMPLATE STUDIO</span>' +
-    '<h1>Design your signature caption look.</h1>' +
-    '<p>Fine-tune every detail, preview on different backgrounds, and save your look. Captions stay crisp when exported at 2K or 4K.</p>' +
-    '<section class="ai-layout-studio" aria-labelledby="aiLayoutHeading">' +
-    '<div class="ai-layout-copy"><strong id="aiLayoutHeading">AI Layout Engine</strong><span>Describe the vibe in a few words. Get four distinct, editable directions instantly.</span></div>' +
-    '<div class="ai-layout-controls">' +
-    '<input id="aiLayoutBrief" maxlength="240" placeholder="e.g. luxury skincare, dreamy but readable" aria-label="Describe your caption direction">' +
-    '<select id="aiLayoutMood" aria-label="Creative direction"><option value="auto">Auto direction</option><option value="clean">Clean</option><option value="editorial">Editorial</option><option value="cinematic">Cinematic</option><option value="energetic">Energetic</option><option value="neon">Neon</option><option value="playful">Playful</option><option value="retro">Retro</option><option value="educational">Educational</option></select>' +
-    '<select id="aiLayoutFormat" aria-label="Video shape"><option value="portrait">Vertical</option><option value="landscape">Landscape</option><option value="square">Square</option></select>' +
-    '<button class="button primary" id="generateAiLayouts">Create 4 directions</button>' +
-    '</div><div class="ai-layout-results" id="aiLayoutResults" aria-live="polite"></div>' +
+    '<span class="home-kicker">AI STYLE WORKBENCH · NO BUNDLED PRESETS</span>' +
+    '<h1>Your AI creates the look. Textcap makes it render correctly.</h1>' +
+    '<p>Copy the renderer contract into any AI, ask it for an original caption style, paste its JSON, and preview the real Textcap output. Your saved styles stay yours.</p>' +
+    '<section class="ai-style-studio" aria-labelledby="aiStyleHeading">' +
+    '<div class="ai-style-copy"><strong id="aiStyleHeading">Design brief for your AI</strong><span>Be specific about the video, audience, vibe, and composition—not just colors.</span></div>' +
+    '<textarea id="aiStyleBrief" maxlength="1200" placeholder="Example: Hinglish fashion reel for sarees. Keep the speaker’s face clear; distinctive editorial lower-third, readable on a phone, warm ivory + deep plum, restrained word emphasis." aria-label="Creative style brief"></textarea>' +
+    '<div class="ai-style-actions"><button class="button primary" id="copyAiStylePrompt">Copy AI style prompt + renderer contract</button><span>Paste the AI’s JSON response below.</span></div>' +
+    '<textarea id="aiStyleJson" spellcheck="false" placeholder=\'{"name":"Your style","description":"...","style":{"composition":"lower-third","font":"...","fontSize":54,"color":"#FFFFFF","accent":"#FFD66B","animation":"slide-up"}}\' aria-label="Paste AI-generated caption style JSON"></textarea>' +
+    '<div class="ai-style-actions"><button class="button" id="importAiStyle">Validate &amp; preview style</button><small id="aiStyleStatus" aria-live="polite">Unsupported fields are removed; out-of-range values are normalized safely.</small></div>' +
     '</section>' +
     '<div id="templateCanvas"><div id="templatePreviewText" class="caption-text">Just like this</div></div>' +
     '<div class="template-controls-row">' +
@@ -107,44 +104,62 @@ function setupEditorExtras() {
   };
   $('templateHome').onclick = () => window.openHome();
   $('templateSample').oninput = window.renderTemplatePreview;
-  $('generateAiLayouts').onclick = async () => {
-    const button = $('generateAiLayouts');
-    const brief = $('aiLayoutBrief').value.trim();
+  $('copyAiStylePrompt').onclick = async () => {
+    const button = $('copyAiStylePrompt');
     button.disabled = true;
-    button.textContent = 'Designing…';
     try {
-      const result = await api('/api/ai/layouts', {
-        method: 'POST',
-        ...json({
-          brief,
-          mood: $('aiLayoutMood').value,
-          format: $('aiLayoutFormat').value,
-          count: 4,
-          includeStyles: true,
-        }),
-      });
-      aiDesigns = result.designs || [];
-      $('aiLayoutResults').innerHTML = aiDesigns.map((design, index) =>
-        `<button class="ai-design-option" type="button" data-ai-design="${index}"><span class="ai-design-index">0${index + 1}</span><span class="ai-design-text"><strong>${esc(design.name)}</strong><small>${esc(design.description)}</small></span><span class="ai-design-arrow" aria-hidden="true">↗</span></button>`
-      ).join('');
-      for (const option of $('aiLayoutResults').querySelectorAll('[data-ai-design]')) {
-        option.onclick = () => {
-          const design = aiDesigns[Number(option.dataset.aiDesign)];
-          if (!design || !app.project) return;
-          app.project.style = { ...app.config.defaultStyle, ...design.style };
-          app.project.presetId = null;
-          updateStyleControls();
-          renderPresets();
-          window.renderTemplatePreview();
-          notify(`${design.name} applied — fine-tune or save it from the inspector.`);
-        };
-      }
-      notify(`${aiDesigns.length} distinct design directions ready.`);
+      const contract = await api('/api/ai/style-contract');
+      const media = app.project?.media;
+      const brief = $('aiStyleBrief').value.trim() || 'Create a distinctive, readable caption style that suits the footage.';
+      const prompt = [
+        'You are an expert motion-graphics and subtitle-style designer creating a Textcap caption style.',
+        'Create ONE original, production-ready subtitle style. Do not make a video, image, HTML, CSS, or code.',
+        `CREATIVE BRIEF: ${brief}`,
+        `VIDEO: ${media ? `${media.width}x${media.height}, ${media.duration || 'unknown'} seconds` : 'format not supplied; use flexible safe composition'}.`,
+        `SAMPLE CAPTION: ${$('templateSample').value || 'A short spoken subtitle line'}.`,
+        'Design typography, composition, line width, precise horizontal/vertical position, colors, word emphasis, card/outline/glow, and animation as one coherent look.',
+        'Prioritize phone readability, strong contrast over varied footage, face-safe placement, and restrained timing. Choose fonts only from the installed-font list when possible.',
+        'Use only renderer-supported fields and enum values from this contract. Do not invent keys or animation names. Return JSON only, with no markdown fences or commentary, in exactly this shape: {"name":"...","description":"...","style":{...}}.',
+        'TEXTCAP STYLE CONTRACT:',
+        JSON.stringify(contract, null, 2),
+      ].join('\n\n');
+      await navigator.clipboard.writeText(prompt);
+      notify('AI prompt and full renderer contract copied.');
     } catch (error) {
       notify(error.message, true);
     } finally {
       button.disabled = false;
-      button.textContent = 'Create 4 directions';
+    }
+  };
+  $('importAiStyle').onclick = async () => {
+    const button = $('importAiStyle');
+    button.disabled = true;
+    $('aiStyleStatus').textContent = 'Checking the AI style against Textcap’s renderer…';
+    try {
+      let text = $('aiStyleJson').value.trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/, '');
+      const first = text.indexOf('{');
+      const last = text.lastIndexOf('}');
+      if (first >= 0 && last > first) text = text.slice(first, last + 1);
+      const candidate = JSON.parse(text);
+      const result = await api('/api/ai/style/validate', { method: 'POST', ...json(candidate) });
+      if (!app.project) throw new Error('Open Template Studio before importing a style.');
+      app.project.style = { ...app.config.defaultStyle, ...result.style };
+      app.project.presetId = null;
+      $('templateName').value = result.name;
+      updateStyleControls();
+      renderPresets();
+      window.renderTemplatePreview();
+      $('aiStyleStatus').textContent = result.warnings.length
+        ? `Preview ready. ${result.warnings.join(' ')}`
+        : 'Style validated. Preview it below, fine-tune it, then save it in Customize.';
+      notify(`${result.name} validated and previewed.`);
+    } catch (error) {
+      $('aiStyleStatus').textContent = error.message || 'Could not read that style JSON.';
+      notify(error.message, true);
+    } finally {
+      button.disabled = false;
     }
   };
   $('replayTemplate').onclick = () => {

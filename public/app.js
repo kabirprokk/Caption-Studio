@@ -323,7 +323,7 @@ function renderPresets() {
           `<div class="preset-meta"><span class="preset-name">${esc(p.name)}</span><span class="preset-tag">${esc(p.category === 'My templates' ? 'Custom' : p.category)}</span></div>` +
           `</div>`
       )
-      .join('') || '<p class="empty-list">No templates match that search.</p>';
+      .join('') || `<p class="empty-list">${app.config.presets.length ? 'No saved templates match that search.' : 'No bundled styles. Open Template Studio to create a look with another AI, or use Customize and save your own.'}</p>`;
 
   for (const p of rows) void ensureFontLoaded(p.style.font);
 
@@ -564,9 +564,12 @@ function applyCaptionStyle(el, s, scale) {
   el.style.textAlign = s.align;
   el.style.direction = s.rtl ? 'rtl' : 'ltr';
   el.style.top = `${s.position}%`;
-  el.style.left = s.align === 'left' ? '8%' : s.align === 'right' ? 'auto' : '50%';
-  el.style.right = s.align === 'right' ? '8%' : 'auto';
-  el.style.transform = s.align === 'center' ? 'translate(-50%,-50%)' : 'translateY(-50%)';
+  el.style.left = `${s.horizontalPosition ?? 50}%`;
+  el.style.right = 'auto';
+  el.style.transform = s.align === 'center' ? 'translate(-50%,-50%)' : s.align === 'right' ? 'translate(-100%,-50%)' : 'translateY(-50%)';
+  el.style.lineHeight = String(s.lineHeight || 1.1);
+  el.style.padding = `${Math.max(0, Math.round((s.boxPadding || 12) * scale))}px`;
+  el.style.animationDuration = `${s.animationDuration || 260}ms`;
   el.style.background = s.boxOpacity ? `color-mix(in srgb, ${s.boxColor} ${s.boxOpacity}%, transparent)` : 'none';
   if (s.boxOpacity) el.style.borderRadius = `${Math.round((s.boxRadius || 6) * scale)}px`;
   else el.style.borderRadius = '0';

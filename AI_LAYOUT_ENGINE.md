@@ -1,70 +1,105 @@
-# Textcap AI Layout Engine
+# Textcap AI Style Engine
 
-Textcap exposes a local, deterministic style-composition API for AI agents. The
-agent only needs to choose a mood, aspect ratio, and optionally a short brief.
-Textcap handles layout selection, contrast-safe palettes, valid style values,
-available-font fallbacks, and subtitle-renderer compatibility. No API key,
-network call, or model inference is used by the engine.
+Textcap ships **no bundled caption looks or preset recipes**. The gallery is
+populated only by styles the user saves or imports. Textcap supplies the
+renderer, a detailed style contract, a validator, and a live preview; the
+external AI supplies the creative design.
 
-## Fast, token-light contract
+This does not require another AI to write code. Ask it for one JSON object, paste
+it into **Template Studio → AI Style Workbench**, then validate, preview, edit,
+and save it.
 
-Generate four distinct options:
+## Copy-ready AI workflow
+
+1. Open Template Studio and write a short creative brief with video subject,
+   platform, audience, tone, and any face-safe/brand constraints.
+2. Click **Copy AI style prompt + renderer contract** and paste that prompt into
+   your chosen AI.
+3. Ask the AI to return the requested JSON only.
+4. Paste its answer into the JSON box and choose **Validate & preview style**.
+5. Fine-tune in Customize and save it as one of your own reusable styles.
+
+The prompt contains the live contract, animation names, supported composition
+families, defaults, and installed fonts. It asks the AI to design layout,
+typography, color, word emphasis, and motion together—not just return a color
+palette.
+
+## Local API
+
+Fetch the contract:
 
 ```http
-POST http://127.0.0.1:4177/api/ai/layouts
-Content-Type: application/json
+GET http://127.0.0.1:4177/api/ai/style-contract
 ```
 
-```json
-{"m":"editorial","f":"portrait","n":4,"b":"premium skincare"}
-```
-
-Short keys: `m` mood, `f` format, `n` option count (1–6), `b` brief (240
-characters max), `k` deterministic seed. Full field names also work.
-
-Moods: `auto`, `clean`, `editorial`, `cinematic`, `energetic`, `neon`,
-`playful`, `retro`, `educational`. Formats: `portrait`, `landscape`, `square`.
-
-The first response is intentionally compact: IDs, names, short descriptions,
-and layout-family IDs—no style payload. The agent can pick one ID, then request
-the full style only for that choice:
+Validate an AI result before saving:
 
 ```http
-POST http://127.0.0.1:4177/api/ai/layouts/resolve
+POST http://127.0.0.1:4177/api/ai/style/validate
 Content-Type: application/json
+
+{
+  "name": "Editorial Motion",
+  "description": "Warm editorial lower third with restrained word emphasis.",
+  "style": {
+    "composition": "lower-third",
+    "font": "Georgia",
+    "fontSize": 54,
+    "bold": false,
+    "italic": true,
+    "color": "#FFF7E8",
+    "accent": "#F0B75E",
+    "outlineColor": "#17131B",
+    "outlineWidth": 2,
+    "boxColor": "#17131B",
+    "boxOpacity": 78,
+    "boxPadding": 18,
+    "position": 84,
+    "horizontalPosition": 8,
+    "align": "left",
+    "maxChars": 34,
+    "wordMode": "color",
+    "animation": "slide-left",
+    "animationDuration": 320
+  }
+}
 ```
 
-```json
-{"id":"ai-editorial-ribbon-…","m":"editorial","f":"portrait","b":"premium skincare"}
+The response contains a normalized `style` safe for Textcap's ASS renderer and
+browser preview, plus `warnings` for unknown fields or adjusted values. Save it
+through the existing API:
+
+```http
+POST http://127.0.0.1:4177/api/templates
+Content-Type: application/json
+
+{"name":"Editorial Motion","description":"Warm editorial lower third.","style":{...validated style...}}
 ```
 
-The resolve response contains one validated `style` object that can be passed
-to `/api/templates` to save it, or applied to a project style. For a UI client
-that needs complete options immediately, generate with `"includeStyles":true`.
+## Advanced renderer controls
 
-## What the engine composes
+The current contract includes:
 
-The engine composes from 20 design recipes: centered word emphasis, active-word
-pill, left lower-third ribbon, top kicker, serif
-title, double-outline impact stack, neon halo, paper card, typewriter card,
-cinema banner, split accent, quiet minimal, vertical stack, broadcast strip,
-asymmetric quote, script note, highlight slab, micro caption, side label, and
-soft focus. Before returning options, it removes candidates that share the same
-visible geometry (placement, alignment, background shape, and line width) even
-when their font, color, or animation differs. Mood and aspect ratio affect the
-palette and defaults; each result keeps an editable, renderer-safe style. Short
-prompts can request a concrete composition (for example, “minimal near the
-top”, “cinematic lower third ribbon”, “typewriter card”, or “vertical stack”).
-These intent cues rank matching recipes before mood and seeded variation.
-Selection is reproducible, and the generator has no external dependencies or
-model inference.
+- **Composition**: `custom`, `centered`, `lower-third`, `top-title`, `side-label`,
+  `full-width`, `stacked`.
+- **Typography**: installed font name, size, bold/italic, tracking, uppercase /
+  lowercase, right-to-left direction, and target line width.
+- **Placement**: horizontal and vertical percentage anchors plus left/center/
+  right alignment.
+- **Color and depth**: primary/accent colors, 2–5-stop text gradients, inner and
+  outer outlines, shadow, glow, box color/opacity/padding/radius.
+- **Word treatment**: none, active-word color, pill, or dimmed-karaoke emphasis.
+- **Motion**: 20 renderer-supported entrance treatments and an adjustable
+  animation duration.
 
-## Design references
+Ranges and enums are returned by the contract endpoint and embedded into the
+copy prompt. Unknown fields are dropped instead of being treated as executable
+code; numeric values are clamped; unavailable fonts fall back safely. AI output
+is a creative starting point, so always preview it over several frames and
+backgrounds before exporting.
 
-- [SkillCut](https://github.com/npdk1/SkillCut) (MIT) demonstrates concise,
-  agent-readable editing recipes and industry-specific creative direction.
-- [XCaptions](https://github.com/Hassan-LLC/xcaptions) (MIT) demonstrates
-  browser-local animated subtitle styles and word-timing options.
+## Important limits
 
-Textcap uses these as design references; this engine is a new implementation
-that composes Textcap's own normalized style model.
+The style engine is a renderer and validator, **not an embedded image/video AI**.
+It does not fine-tune or train the external model. The external AI invents
+style values; Textcap checks that they are supported and renders them.

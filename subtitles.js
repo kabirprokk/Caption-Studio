@@ -1,5 +1,15 @@
 const animations = ['none', 'fade', 'pop', 'slide-up', 'slide-left', 'zoom', 'bounce', 'glow', 'typewriter', 'karaoke', 'word-by-word', 'glow-pulse', 'shake', 'zoom-in', 'glitch', 'blur-in', 'shine', 'smooth-cross', 'slide', 'flicker'];
 const wordModes = ['none', 'color', 'pill', 'karaoke-dim'];
+const compositions = ['custom', 'centered', 'lower-third', 'top-title', 'side-label', 'full-width', 'stacked'];
+const compositionDefaults = {
+  centered: { align: 'center', position: 80, horizontalPosition: 50, maxChars: 24 },
+  'lower-third': { align: 'left', position: 84, horizontalPosition: 8, maxChars: 36 },
+  'top-title': { align: 'center', position: 18, horizontalPosition: 50, maxChars: 32 },
+  'side-label': { align: 'left', position: 68, horizontalPosition: 8, maxChars: 20 },
+  'full-width': { align: 'center', position: 84, horizontalPosition: 50, maxChars: 64 },
+  stacked: { align: 'center', position: 76, horizontalPosition: 50, maxChars: 15 },
+  custom: {},
+};
 
 const defaultStyle = {
   font: 'Segoe UI',
@@ -7,22 +17,26 @@ const defaultStyle = {
   bold: true,
   italic: false,
   color: '#FFFFFF',
-  accent: '#B8F34E',
+  accent: '#80D8FF',
   outlineColor: '#101218',
-  outlineWidth: 3,
+  outlineWidth: 2,
   outerOutlineColor: '#000000',
   outerOutlineWidth: 0,
   shadowDepth: 2.5,
   boxOpacity: 0,
   boxColor: '#10131E',
   boxRadius: 6,
+  boxPadding: 12,
   glowStrength: 0,
   glowColor: '#FF49B8',
   gradient: null,
-  wordMode: 'color',
+  wordMode: 'none',
   position: 80,
+  horizontalPosition: 50,
+  composition: 'centered',
   align: 'center',
-  animation: 'pop',
+  animation: 'fade',
+  animationDuration: 260,
   uppercase: false,
   lowercase: false,
   spacing: 0,
@@ -127,7 +141,13 @@ function resolveFont(requested, availableFonts = []) {
 }
 
 function normalizeStyle(raw = {}, availableFonts = []) {
-  const s = { ...defaultStyle, ...(raw && typeof raw === 'object' ? raw : {}) };
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const composition = compositions.includes(input.composition) ? input.composition : defaultStyle.composition;
+  const s = {
+    ...defaultStyle,
+    ...(compositionDefaults[composition] || {}),
+    ...input,
+  };
   // Backwards compatibility: animation === 'karaoke' implies wordMode 'color' if wordMode wasn't explicitly set
   let wordMode = wordModes.includes(s.wordMode) ? s.wordMode : defaultStyle.wordMode;
   if (s.animation === 'karaoke' && !raw?.wordMode) wordMode = 'color';
@@ -147,13 +167,22 @@ function normalizeStyle(raw = {}, availableFonts = []) {
     boxOpacity: clamp(s.boxOpacity, 0, 100),
     boxColor: hex(s.boxColor, defaultStyle.boxColor),
     boxRadius: clamp(s.boxRadius, 0, 40),
+    boxPadding: clamp(s.boxPadding, 0, 48),
     glowStrength: clamp(s.glowStrength, 0, 12),
     glowColor: hex(s.glowColor, defaultStyle.glowColor),
     gradient: Array.isArray(s.gradient) && s.gradient.length ? s.gradient.map((c) => hex(c, defaultStyle.color)) : null,
     wordMode,
     position: clamp(s.position, 15, 94),
+    horizontalPosition: clamp(
+      input.horizontalPosition ?? (input.composition ? compositionDefaults[composition]?.horizontalPosition : undefined) ??
+        (s.align === 'left' ? 8 : s.align === 'right' ? 92 : 50),
+      4,
+      96
+    ),
+    composition,
     align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center',
     animation: animations.includes(s.animation) ? s.animation : 'pop',
+    animationDuration: clamp(s.animationDuration, 80, 1200),
     uppercase: !!s.uppercase,
     lowercase: !s.uppercase && !!s.lowercase,
     spacing: clamp(s.spacing, -2, 8),
@@ -314,19 +343,14 @@ function groupWordsIntoCues(words, mode = 'short') {
 }
 
 function posTag(style, width, height) {
-  const x =
-    style.align === 'left'
-      ? Math.round(width * 0.08)
-      : style.align === 'right'
-        ? Math.round(width * 0.92)
-        : Math.round(width / 2);
+  const x = Math.round(width * clamp(style.horizontalPosition ?? (style.align === 'left' ? 8 : style.align === 'right' ? 92 : 50), 4, 96) / 100);
   const y = Math.round((height * style.position) / 100);
   return { x, y, pos: `{\\pos(${x},${y})}` };
 }
 
 function motion(cue, style, width, height, skipFadeOut = false) {
   const ms = Math.max(100, Math.round((cue.end - cue.start) * 1000));
-  const intro = Math.min(260, Math.round(ms * 0.28));
+  const intro = Math.min(style.animationDuration || 260, Math.round(ms * 0.28));
   const outro = skipFadeOut ? 0 : Math.min(180, Math.round(ms * 0.18));
   const { x, y, pos } = posTag(style, width, height);
 
@@ -481,7 +505,7 @@ function buildAss(cues, rawStyle, dimensions = {}, fonts = []) {
   const glowBorder = Math.max(Math.round(style.glowStrength * 2.2 * scale), 4);
 
   const stylesBlock = [
-    `Style: Main,${style.font},${fontSize},${assColor(style.color)},${assColor(style.accent)},${outlineCol},${backCol},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,${(style.spacing * scale).toFixed(2)},0,${box ? 3 : 1},${box ? Math.max(outline, Math.round(12 * scale)) : outline},${box ? 0 : shadow},${align},24,24,24,1`,
+    `Style: Main,${style.font},${fontSize},${assColor(style.color)},${assColor(style.accent)},${outlineCol},${backCol},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,${(style.spacing * scale).toFixed(2)},0,${box ? 3 : 1},${box ? Math.max(outline, Math.round(style.boxPadding * scale)) : outline},${box ? 0 : shadow},${align},24,24,24,1`,
     `Style: Glow,${style.font},${fontSize},${assColor(style.glowColor, 40)},${assColor(style.glowColor, 40)},${assColor(style.glowColor, 35)},&HFF000000,${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,${(style.spacing * scale).toFixed(2)},0,1,${glowBorder},0,${align},24,24,24,1`,
   ].join('\n');
 
@@ -580,6 +604,7 @@ function parseSrt(text) {
 module.exports = {
   animations,
   wordModes,
+  compositions,
   PHRASE_PRESETS,
   defaultStyle,
   normalizeStyle,
